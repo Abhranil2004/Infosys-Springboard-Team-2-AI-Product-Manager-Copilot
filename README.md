@@ -110,7 +110,7 @@ Infosys-Springboard-Team-2-AI-Product-Manager-Copilot/
 | Team Member | Responsibility | Focus |
 |---|---|---|
 | Member 1 | Frontend and Dashboard | UI system, charts, KPIs (Module 1 UI, Module 10) |
-| Member 2 | Backend and Database | FastAPI server, Mongo Atlas, Auth, CSV ingestion (Modules 1, 2, 3) |
+| Aedulla Harini | Backend and Database | FastAPI server, Mongo Atlas, Auth, CSV ingestion (Modules 1, 2, 3) |
 | Member 3 | AI Feedback Analysis | LangChain clustering & sentiment engine (Module 4) |
 | Member 4 | Feature Aggregation and Prioritization | Backlog deduplication & RICE scoring engine (Modules 5, 6) |
 | Member 5 | PRD Generation, Roadmap, and AI Assistant | PRD generator, roadmap kanban & chat copilot (Modules 7, 8, 9) |
