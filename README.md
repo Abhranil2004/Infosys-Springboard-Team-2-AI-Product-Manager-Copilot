@@ -200,7 +200,7 @@ Open your browser at **`http://localhost:5173`**. You should see the AI Product 
 - [ ] Finalize requirements and system architecture
 - [ ] Set up the repository and development environment
 - [ ] Implement feedback upload and database storage
-- [ ] Build feedback classification and theme extraction
+- [x] Build feedback classification and theme extraction (Module 4)
 - [ ] Implement feature aggregation and prioritization
 - [ ] Add PRD and user-story generation
 - [ ] Build roadmap planning and the conversational assistant

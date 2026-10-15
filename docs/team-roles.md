@@ -44,8 +44,8 @@ This document establishes the responsibilities, module ownership, and key delive
 ---
 
 ### Member 3: AI Feedback Analysis
-- **Name**: `[Member 3 Name]`
-- **GitHub Username**: `@[username-3]`
+- **Name**: `Abhranil Dutta`
+- **GitHub Username**: `@Abhranil2004`
 - **Primary Responsibilities**:
   - Lead the AI pipeline for **Module 4: Feedback Classification and Theme Extraction Engine**.
   - Configure LangChain prompts and LLM provider drivers (Groq, Gemini, OpenRouter).
