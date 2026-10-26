@@ -1,0 +1,13 @@
+feedback_id,timestamp,customer_name,customer_tier,source,rating,category,sentiment,feedback_text
+FB-1001,2026-03-01T09:15:00Z,Acme Corp,Enterprise,Zendesk,2,Performance,Negative,"Exporting monthly analytics reports to PDF takes over 4 minutes and frequently times out for large datasets."
+FB-1002,2026-03-01T11:42:00Z,TechNova Inc,Pro,Intercom,5,Integration,Positive,"The new Slack integration is fantastic! Would love to see support for custom webhook notifications as well."
+FB-1003,2026-03-02T08:20:00Z,Sarah Jenkins,Starter,G2,3,User Experience,Neutral,"The dashboard looks clean, but finding the user permissions tab in settings took me way too long. The navigation feels cluttered."
+FB-1004,2026-03-02T14:05:00Z,FinTech Global,Enterprise,Zendesk,1,Security,Negative,"We cannot roll this out company-wide until SAML / Okta Single Sign-On (SSO) is supported. This is a blocker for enterprise compliance."
+FB-1005,2026-03-03T10:12:00Z,DevSprint Labs,Pro,Slack Community,4,Feature Request,Positive,"Can we get dark mode support for the product roadmap view? Team works late nights and bright white is straining."
+FB-1006,2026-03-03T16:30:00Z,Apex Retail,Enterprise,Intercom,2,Billing,Negative,"Our invoice was charged twice this billing cycle. Also, downloading past receipts from the billing portal fails with a 500 error."
+FB-1007,2026-03-04T09:45:00Z,Liam Chen,Free,App Store,4,Mobile,Positive,"Mobile app works smoothly for viewing notifications, but I cannot edit task statuses or leave comments from my phone."
+FB-1008,2026-03-04T13:22:00Z,CloudScale Systems,Enterprise,Zendesk,3,Integration,Neutral,"Jira two-way sync is working, but sub-tasks created in Jira do not sync back to the roadmap board."
+FB-1009,2026-03-05T15:10:00Z,BioHealth Solutions,Pro,G2,5,AI Features,Positive,"The AI auto-summarization of feedback tickets has cut our triage time in half. Excellent productivity feature."
+FB-1010,2026-03-05T17:40:00Z,NextGen Logistics,Pro,Intercom,2,Data Import,Negative,"CSV import crashes if the uploaded file has more than 5,000 rows. We need batch uploading or pagination support."
+FB-1011,2026-03-06T11:05:00Z,Emily Davis,Starter,G2,4,Collaboration,Positive,"Really enjoy the real-time cursor collaboration feature on the canvas board. Makes sprint planning much more engaging."
+FB-1012,2026-03-06T14:50:00Z,Orbit Media,Pro,Zendesk,1,Performance,Negative,"Page load times in the reporting module degrade significantly during peak European business hours."
