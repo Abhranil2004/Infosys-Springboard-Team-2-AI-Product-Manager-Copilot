@@ -195,41 +195,79 @@ npm run dev
 
 Open your browser at **`http://localhost:5173`**. You should see the AI Product Manager Copilot starter interface indicating backend connection status.
 
-## 🗺️ Development Roadmap
+## 🚀 Milestone 1 Showcase & Monday Demo Guide
 
-- [ ] Finalize requirements and system architecture
-- [ ] Set up the repository and development environment
-- [ ] Implement feedback upload and database storage
-- [x] Build feedback classification and theme extraction (Module 4)
-- [ ] Implement feature aggregation and prioritization
-- [ ] Add PRD and user-story generation
-- [ ] Build roadmap planning and the conversational assistant
-- [ ] Integrate the insights dashboard and reports
-- [ ] Test, document, and prepare the final demonstration
+Milestone 1 (Week 1–2) delivers the complete customer feedback ingestion, validation, cleaning, categorization, and dashboard analytics pipeline.
 
-## 🤝 Contribution Guidelines
+### Quick Start (Windows PowerShell)
 
-1. Create a feature branch before making changes.
-2. Use descriptive commit messages.
-3. Keep changes focused and test your work before opening a pull request.
-4. Avoid committing secrets, generated files, or unrelated changes.
-5. Coordinate API contracts and data formats with the team before integration.
+#### 1. Backend Server (FastAPI + MongoDB Engine)
+Open a terminal in the project root:
+```powershell
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --port 8000 --reload
+```
+API runs on **`http://127.0.0.1:8000`** (Swagger docs at **`http://127.0.0.1:8000/docs`**).
 
-## 🔐 Security
+#### 2. Frontend Development Server (React + Vite + TypeScript)
+Open a second terminal:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Open **`http://localhost:5173`** in your browser.
 
-- Store credentials in environment variables or a suitable secrets manager.
-- Validate uploaded files and API inputs.
-- Apply authentication and authorization to protected endpoints.
-- Do not expose LLM API keys in frontend code.
-- Use synthetic or authorized customer data for development and testing.
+#### 3. Run Automated Tests
+```powershell
+pytest
+```
+Executes all 21 automated unit and integration tests verifying CSV ingestion, blank text rejection, duplicate detection, malformed header handling, and categorization fallbacks.
 
-## 📄 Project Status
+---
 
-This repository is for the Infosys Springboard Team 2 project. Update this section as modules are implemented and tested.
+### 📋 Monday Live Demonstration Script (Step-by-Step)
 
-## 📜 License
+Follow this 5-minute walkthrough during your showcase:
 
-Add a license here if your team or program requires one. Do not assume the project is open source until your team has selected a license.
+1. **Screen 1: Executive Dashboard (`/dashboard`)**
+   - Point out the dark navy sidebar with `AI Product Manager Copilot` and the clean SaaS canvas.
+   - Showcase the 4 KPI cards: **Total Feedback (248)**, **Processed (220 with 88.7% success rate)**, **Pending (18)**, and **Invalid / Rejected (10)**.
+   - Show the **Feedback by Category Donut Chart** (7-category breakdown) and **Feedback by Source Bar Chart** (Reviews, Support Tickets, Feature Requests, General).
+   - Show the **Recent Activity timeline** and **Recent Feedback table**. Click the eye icon on any row to open the feedback details modal.
+
+2. **Screen 2: Customer Feedback Import (`/import`)**
+   - Click **"Import Feedback"** in the sidebar.
+   - Click **"Download Sample CSV"** to demonstrate one-click test file generation.
+   - Show the **CSV Format Requirements** guide.
+   - Toggle to **"Add Manually"** to show single feedback submission.
+   - In the **Import History** table at the bottom, click the blue **Eye** button on `customer_feedback_nov.csv` (or drag and drop a CSV into the dropzone).
+
+3. **Screen 3: Preview & Validate CSV (`/preview`)**
+   - Explain the 3 summary metric cards: **Valid Records (220)**, **Invalid Records (10)**, and **Duplicate Records (18)**.
+   - Scroll through the validation data grid: show how empty feedback text (`Row 4`) and corrupted date formats (`Row 5`) are flagged with red `Invalid` badges and clear error explanations, while duplicate submissions (`Row 6`) are flagged with amber `Duplicate` badges.
+   - Click **"Import 220 Valid Records"**. Point out the success toast notification.
+
+4. **Screen 4: Feedback Analysis & Cleaning (`/feedback`)**
+   - Demonstrate the side-by-side comparison between **Original Feedback Text** and **Cleaned & Normalized Text** (whitespace collapsed, quotes normalized).
+   - Filter by category (e.g., *Bug / Technical* or *Performance*), source (e.g., *Support Ticket*), or use the search box.
+   - Click on any row to inspect the full NLP classification, sentiment score, and metadata.
+
+5. **Screen 5: System Architecture & Requirements (`/documentation`)**
+   - Click **"Documentation"** in the sidebar.
+   - **Architecture Tab**: Walk through the 3-tier diagram (React TS $\to$ FastAPI $\to$ MongoDB Atlas + LLM Services) and review the Key Components checklist.
+   - **Database Schema Tab**: Present the document schemas for `feedbacks` and `import_history`.
+   - **Data Pipeline Tab**: Explain the 5-stage ingestion, cleaning, deduplication, categorization, and persistence pipeline.
+   - **Requirements Tab**: Confirm 100% completion of Milestone 1 objectives.
+
+---
+
+## 🔐 Security & Configuration
+
+- Copy `.env.example` to `.env` in the project root or backend folder.
+- MongoDB Atlas connection string (`MONGODB_URI`) is optional for local development; when unconfigured, the system automatically uses an in-memory database engine so demonstrations never crash.
+- Supported LLM API keys: `GROQ_API_KEY` or `GEMINI_API_KEY`. When unconfigured, heuristic rule-based categorization executes with zero errors.
 
 ---
 
