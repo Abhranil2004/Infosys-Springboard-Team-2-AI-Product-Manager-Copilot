@@ -9,7 +9,7 @@ export interface FeedbackRecord {
   cleanedText: string;
   source: 'Support Ticket' | 'Feature Request' | 'Review' | 'General';
   category: 'Bug / Technical' | 'Feature Request' | 'Usability / UI' | 'Performance' | 'Pricing / Billing' | 'Customer Support' | 'General Feedback';
-  status: 'Processed' | 'Pending' | 'Invalid';
+  status: 'Processed' | 'Pending' | 'In Review' | 'Planned' | 'Resolved' | 'Invalid';
   date: string;
   product: string;
   rating?: number;
@@ -43,7 +43,7 @@ export interface CSVRowPreview {
   category?: FeedbackRecord['category'];
 }
 
-// ── Initial Datasets (Empty by default — real data populated via CSV/backend) ─────
+// ── Real Customer Feedback Dataset (Clean State - populated strictly from backend) ─────
 export const INITIAL_FEEDBACK_RECORDS: FeedbackRecord[] = [];
 export const INITIAL_IMPORT_HISTORY: ImportHistoryRecord[] = [];
 export const DEFAULT_PREVIEW_ROWS: CSVRowPreview[] = [];

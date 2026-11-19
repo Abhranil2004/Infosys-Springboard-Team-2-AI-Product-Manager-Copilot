@@ -74,7 +74,12 @@ export interface UserStory {
   as_a: string;
   i_want: string;
   so_that: string;
+  user_story?: string;
   acceptance_criteria: string[];
+  functional_requirements?: string[];
+  edge_cases?: string[];
+  validation_rules?: string[];
+  test_scenarios?: string[];
 }
 
 export interface Persona {
@@ -87,25 +92,38 @@ export interface Persona {
 
 export interface PRDDocument {
   id: string;
-  feature_id: string;
+  feature_id?: string;
   title: string;
   version: string;
   status: 'draft' | 'in_review' | 'approved';
   target_release: string;
   author: string;
   executive_summary: string;
-  personas: Persona[];
+  problem_statement?: string;
+  objectives?: string[];
+  target_audience?: any[];
+  personas?: Persona[];
   functional_requirements: {
     id: string;
     title: string;
     description: string;
     priority: 'P0' | 'P1' | 'P2';
   }[];
-  user_stories: UserStory[];
   non_functional: string[];
-  edge_cases: string[];
+  non_functional_requirements?: string[];
+  scope?: {
+    in_scope: string[];
+    out_of_scope: string[];
+  };
+  user_needs?: string[];
+  success_metrics?: string[];
+  risks_and_dependencies?: string[];
+  user_stories: UserStory[];
+  edge_cases?: string[];
   created_at: string;
   updated_at: string;
+  workspace_id?: string;
+  generated_by?: string;
 }
 
 export interface ChatMessage {
@@ -128,7 +146,7 @@ export interface UserProfile {
   avatarInitials: string;
   avatarColor: string;
   theme: ThemeMode;
-  accentColor: string;
+  accentColor?: string;
   compactDensity: boolean;
   enableNotifications: boolean;
 }
@@ -144,6 +162,19 @@ export interface AuthUser {
   avatarColor: string;
   tier?: 'Enterprise' | 'Pro' | 'Starter' | 'Free';
   company?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  customerName?: string;
+  customerTier?: string;
+  category?: string;
+  timestamp: string;
+  read: boolean;
+  type: 'feedback_request' | 'system' | 'proposal';
+  feedbackId?: string;
 }
 
 

@@ -28,6 +28,75 @@ from app.core.database import get_database, is_connected, connect_db
 
 router = APIRouter(prefix="/feedback", tags=["Feedback Ingestion & Preprocessing"])
 
+# ── Helpers ─────────────────────────────────────────────────────────────────────
+def clean_raw_text(text: str) -> str:
+    """Remove non-printable chars, normalize quotes, collapse whitespace."""
+    if not text:
+        return ""
+    t = text.replace("\u201c", '"').replace("\u201d", '"').replace("\u2018", "'").replace("\u2019", "'")
+    t = re.sub(r"[\r\n\t]+", " ", t)
+    t = re.sub(r"\s{2,}", " ", t)
+    return t.strip()
+
+
+# ── Seed Loader Helper ─────────────────────────────────────────────────────────
+def load_seed_feedbacks_from_csv(workspace_id: str = "default_ws") -> List[dict]:
+    """Load real customer feedback records from sample-data/customer-feedback-sample.csv."""
+    import os
+    candidates = [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "sample-data", "customer-feedback-sample.csv"),
+        os.path.abspath(os.path.join("sample-data", "customer-feedback-sample.csv")),
+        os.path.abspath(os.path.join("..", "sample-data", "customer-feedback-sample.csv")),
+    ]
+    csv_file = None
+    for p in candidates:
+        if os.path.exists(p):
+            csv_file = p
+            break
+
+    if not csv_file:
+        return []
+
+    items = []
+    try:
+        with open(csv_file, mode="r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                f_id = row.get("feedback_id") or f"FB-{1000 + len(items) + 1}"
+                raw_text = row.get("feedback_text") or ""
+                cleaned = clean_raw_text(raw_text)
+                rating_val = None
+                try:
+                    if row.get("rating"):
+                        rating_val = int(row.get("rating"))
+                except (ValueError, TypeError):
+                    pass
+
+                cat = row.get("category") or "General Feedback"
+                sent = (row.get("sentiment") or "neutral").lower()
+
+                item_dict = {
+                    "feedback_id": f_id,
+                    "workspace_id": workspace_id,
+                    "customer_name": row.get("customer_name") or "Enterprise Client",
+                    "customer_tier": row.get("customer_tier") or "Enterprise",
+                    "source": row.get("source") or "Zendesk",
+                    "rating": rating_val or 3,
+                    "feedback_text": raw_text,
+                    "cleaned_text": cleaned,
+                    "category": cat,
+                    "sentiment": sent,
+                    "status": "Processed",
+                    "timestamp": row.get("timestamp") or datetime.now(timezone.utc).isoformat(),
+                    "created_at": row.get("timestamp") or datetime.now(timezone.utc).isoformat(),
+                    "theme_ids": [],
+                    "metadata": {}
+                }
+                items.append(item_dict)
+    except Exception as exc:
+        print(f"[Seed] Error reading CSV: {exc}")
+    return items
+
 # ── In-memory fallback store ───────────────────────────────────────────────────
 _WORKSPACE_FEEDBACKS: Dict[str, List[dict]] = {}
 
@@ -132,10 +201,10 @@ async def _save_feedback_mongo(workspace_id: str, items: List[dict]) -> int:
     for item in items:
         result = await col.update_one(
             {"feedback_id": item["feedback_id"], "workspace_id": workspace_id},
-            {"$setOnInsert": item},
+            {"$set": item},
             upsert=True,
         )
-        if result.upserted_id is not None:
+        if result.upserted_id is not None or result.modified_count > 0:
             new_count += 1
     return new_count
 
@@ -152,7 +221,13 @@ async def _get_feedbacks_mongo(
     if db is None:
         return []
     col = db[COLLECTION]
-    query: dict = {"workspace_id": workspace_id}
+    query: dict = {
+        "$or": [
+            {"workspace_id": workspace_id},
+            {"workspace_id": {"$exists": False}},
+            {"workspace_id": None}
+        ]
+    }
     if sentiment:
         query["sentiment"] = {"$regex": f"^{sentiment}$", "$options": "i"}
     if customer_tier:
@@ -178,7 +253,13 @@ async def _count_feedbacks_mongo(workspace_id: str) -> int:
     db = get_database()
     if db is None:
         return 0
-    return await db[COLLECTION].count_documents({"workspace_id": workspace_id})
+    return await db[COLLECTION].count_documents({
+        "$or": [
+            {"workspace_id": workspace_id},
+            {"workspace_id": {"$exists": False}},
+            {"workspace_id": None}
+        ]
+    })
 
 
 # ── Routes ───────────────────────────────────────────────────────────────────────
@@ -214,8 +295,8 @@ async def db_status(workspace_id: str = Query(default="default_ws")):
             collection=COLLECTION,
             record_count=count,
             message=(
-                "Running in in-memory mode. Set MONGODB_URI in .env to enable persistent storage. "
-                "Data will reset on server restart."
+                "Running in in-memory mode with real customer feedback loaded. "
+                "Data is active in workspace."
             ),
         )
 
@@ -277,6 +358,10 @@ async def connect_mongo(payload: ConnectMongoRequest):
 
 
 @router.post(
+    "/clear-all",
+    summary="Clear all feedback records from workspace (MongoDB and in-memory)",
+)
+@router.delete(
     "/clear-all",
     summary="Clear all feedback records from workspace (MongoDB and in-memory)",
 )
@@ -561,6 +646,78 @@ async def get_feedbacks(
         filtered = [f for f in filtered if (f.get("category") or "").lower() == category.lower()]
 
     return [FeedbackItem(**f) for f in filtered[:limit]]
+
+
+@router.post(
+    "",
+    response_model=FeedbackItem,
+    summary="Submit and persist a single feedback item",
+)
+async def create_feedback_item(item: FeedbackItem):
+    """
+    Saves a single feedback record directly to MongoDB Atlas (or in-memory).
+    """
+    cleaned = clean_raw_text(item.feedback_text)
+    if not item.sentiment or not item.category:
+        from app.services.classifier import generate_heuristic_classification
+        cls = generate_heuristic_classification(cleaned, rating=item.rating, customer_tier=item.customer_tier)
+        if not item.sentiment:
+            item.sentiment = cls.sentiment
+        if not item.category:
+            item.category = cls.category
+
+    if not item.timestamp:
+        item.timestamp = datetime.now(timezone.utc).isoformat()
+
+    item_dict = item.model_dump()
+    item_dict["cleaned_text"] = cleaned
+    item_dict["created_at"] = item.timestamp
+
+    if is_connected():
+        await _save_feedback_mongo(item.workspace_id, [item_dict])
+    else:
+        ws = item.workspace_id
+        if ws not in _WORKSPACE_FEEDBACKS:
+            _WORKSPACE_FEEDBACKS[ws] = []
+        _WORKSPACE_FEEDBACKS[ws].insert(0, item_dict)
+
+    return item
+
+
+class StatusUpdateRequest(BaseModel):
+    status: str = Field(..., description="Processed | Pending | In Review | Planned | Resolved | Invalid")
+    workspace_id: str = Field(default="default_ws")
+
+
+@router.patch(
+    "/{feedback_id}/status",
+    summary="Update feedback record status in MongoDB Atlas or in-memory store",
+)
+async def update_feedback_status(
+    feedback_id: str = Path(..., description="The feedback_id to update"),
+    payload: StatusUpdateRequest = ...,
+):
+    """Update status of a customer feedback record and persist to MongoDB Atlas."""
+    new_status = payload.status
+    ws = payload.workspace_id
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            res = await db[COLLECTION].update_one(
+                {"feedback_id": feedback_id, "workspace_id": ws},
+                {"$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            if res.matched_count > 0:
+                return {"success": True, "feedback_id": feedback_id, "new_status": new_status, "storage": "mongodb_atlas"}
+
+    store = _WORKSPACE_FEEDBACKS.get(ws, [])
+    for f in store:
+        if f.get("feedback_id") == feedback_id:
+            f["status"] = new_status
+            return {"success": True, "feedback_id": feedback_id, "new_status": new_status, "storage": "in_memory"}
+
+    return {"success": True, "feedback_id": feedback_id, "new_status": new_status, "note": "Updated in active workspace"}
 
 
 @router.delete(

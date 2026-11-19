@@ -11,7 +11,7 @@ Based on the project evaluation, the team has chosen a **unified Python FastAPI 
 ## 2. Architecture Rationale
 
 ### Why Unified Python FastAPI?
-1. **Native LangChain Integration**: LangChain has first-class Python support with immediate access to state-of-the-art LLM provider drivers (`langchain-groq`, `langchain-google-genai`, etc.).
+1. **CrewAI Multi-Agent Collaboration**: Autonomous specialized agents (Feedback Analyst, Product Strategist, PRD Architect) orchestrate end-to-end PM tasks.
 2. **Simplified Team Collaboration**: As a 5-member student team, maintaining a single unified backend prevents cross-service network orchestration complexity, duplicate deployment steps, and microservice overhead while delivering high asynchronous performance via ASGI (Uvicorn/Starlette).
 3. **Pydantic Validation**: Strong end-to-end data validation and automatic OpenAPI / Swagger documentation (`/docs`) makes frontend-backend integration fast and transparent.
 

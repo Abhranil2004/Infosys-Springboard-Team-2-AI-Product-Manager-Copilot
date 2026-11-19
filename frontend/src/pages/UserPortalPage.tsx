@@ -1,99 +1,48 @@
 import React, { useState } from 'react';
+import { AppLogo } from '../components/AppLogo';
 import { 
-  Sparkles, 
-  MessageSquarePlus, 
-  ThumbsUp, 
-  ListOrdered, 
-  Star, 
   Send, 
   CheckCircle2, 
   Clock, 
   LogOut, 
-  ShieldCheck, 
-  Search, 
   ArrowRight, 
   TrendingUp, 
   MessageSquare, 
-  HelpCircle 
+  Sun, 
+  Moon, 
+  Star 
 } from 'lucide-react';
-import { AuthUser } from '../types';
-
-
-interface FeatureProposal {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  votes: number;
-  hasVoted: boolean;
-  status: 'Under Review' | 'Planned' | 'In Development' | 'Shipped';
-  author: string;
-  date: string;
-}
-
-const INITIAL_PROPOSALS: FeatureProposal[] = [
-  {
-    id: 'PROP-101',
-    title: 'One-Click Slack & Jira Bi-directional Sync',
-    description: 'Allow support tickets from Slack channels and Jira issues to automatically sync with feedback backlog in real time.',
-    category: 'Integration',
-    votes: 42,
-    hasVoted: false,
-    status: 'In Development',
-    author: 'Sarah K. (Enterprise)',
-    date: 'Oct 14, 2026'
-  },
-  {
-    id: 'PROP-102',
-    title: 'Export Prioritized Roadmap to PDF & Presentation Slides',
-    description: 'Generate executive summary slides and high-res roadmap PDF exports directly for quarterly business reviews.',
-    category: 'Feature Request',
-    votes: 38,
-    hasVoted: false,
-    status: 'Planned',
-    author: 'David R. (Pro)',
-    date: 'Oct 18, 2026'
-  },
-  {
-    id: 'PROP-103',
-    title: 'Custom Sentiment Lexicon & Industry-Specific Keyword Filter',
-    description: 'Allow enterprise teams to define proprietary terminology so AI classification accurately scores domain jargon.',
-    category: 'AI Features',
-    votes: 29,
-    hasVoted: false,
-    status: 'Under Review',
-    author: 'Elena T. (Enterprise)',
-    date: 'Oct 21, 2026'
-  },
-  {
-    id: 'PROP-104',
-    title: 'Sub-second CSV Import Preview for 50k+ Rows',
-    description: 'Optimize WebAssembly worker chunking during CSV upload to eliminate browser stutter on heavy datasets.',
-    category: 'Performance',
-    votes: 56,
-    hasVoted: true,
-    status: 'Shipped',
-    author: 'Michael B. (Starter)',
-    date: 'Sep 29, 2026'
-  }
-];
+import { AuthUser, AppNotification } from '../types';
 
 interface UserPortalPageProps {
   currentUser: AuthUser;
   onLogout: () => void;
-  onSwitchToAdmin: () => void;
   onSubmitFeedback: (record: any) => void;
   allFeedbacks: any[];
+  onOpenSettings?: () => void;
+  notifications?: AppNotification[];
+  onMarkNotificationRead?: (id: string) => void;
+  onMarkAllNotificationsRead?: () => void;
+  onClearNotifications?: () => void;
+  currentTheme?: 'light' | 'dark' | 'system';
+  onToggleTheme?: () => void;
 }
 
 export const UserPortalPage: React.FC<UserPortalPageProps> = ({
   currentUser,
   onLogout,
-  onSwitchToAdmin,
   onSubmitFeedback,
-  allFeedbacks
+  allFeedbacks,
+  onOpenSettings,
+  notifications: _notifications = [],
+  onMarkNotificationRead: _onMarkNotificationRead,
+  onMarkAllNotificationsRead: _onMarkAllNotificationsRead,
+  onClearNotifications: _onClearNotifications,
+  currentTheme,
+  onToggleTheme
 }) => {
-  const [activeTab, setActiveTab] = useState<'submit' | 'board' | 'my-tickets' | 'faq'>('submit');
+  // Only 3 customer tabs: Submit Idea, My Tickets, FAQs (NO HOME, NO FEATURE BOARD)
+  const [activeTab, setActiveTab] = useState<'submit' | 'my-tickets' | 'faq'>('submit');
 
   // Submit Feedback Form State
   const [feedbackTitle, setFeedbackTitle] = useState('');
@@ -104,25 +53,7 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
   const [productModule, setProductModule] = useState('Web Application');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-
-  // Community Feature Board State
-  const [proposals, setProposals] = useState<FeatureProposal[]>(INITIAL_PROPOSALS);
-  const [boardSearch, setBoardSearch] = useState('');
-  const [boardCategoryFilter, setBoardCategoryFilter] = useState('All');
-
-  // Upvote Handler
-  const handleVote = (id: string) => {
-    setProposals(prev => prev.map(p => {
-      if (p.id === id) {
-        return {
-          ...p,
-          votes: p.hasVoted ? p.votes - 1 : p.votes + 1,
-          hasVoted: !p.hasVoted
-        };
-      }
-      return p;
-    }));
-  };
+  const [lastSubmittedId, setLastSubmittedId] = useState<string>('');
 
   // Submit Form Handler
   const handleSubmitFeedback = (e: React.FormEvent) => {
@@ -134,7 +65,6 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
     const newId = `FB-${Math.floor(2000 + Math.random() * 8000)}`;
     const fullText = feedbackTitle.trim() ? `${feedbackTitle}: ${feedbackText}` : feedbackText;
 
-    // Send into global state
     setTimeout(() => {
       onSubmitFeedback({
         id: newId,
@@ -149,409 +79,387 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
         sentiment: rating >= 4 ? 'Positive' : rating === 3 ? 'Neutral' : 'Negative'
       });
 
-      // Also create a proposal entry
-      if (feedbackCategory === 'Feature Request' || feedbackCategory === 'AI Features') {
-        setProposals(prev => [
-          {
-            id: `PROP-${Math.floor(200 + Math.random() * 800)}`,
-            title: feedbackTitle || 'New Customer Proposal',
-            description: feedbackText,
-            category: feedbackCategory,
-            votes: 1,
-            hasVoted: true,
-            status: 'Under Review',
-            author: `${currentUser.name} (${customerTier})`,
-            date: 'Just now'
-          },
-          ...prev
-        ]);
-      }
-
+      setLastSubmittedId(newId);
       setIsSubmitting(false);
       setSubmitSuccess(true);
       setFeedbackTitle('');
       setFeedbackText('');
-    }, 400);
+    }, 350);
   };
 
-  // Filter proposals
-  const filteredProposals = proposals.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(boardSearch.toLowerCase()) ||
-                          p.description.toLowerCase().includes(boardSearch.toLowerCase());
-    const matchesCat = boardCategoryFilter === 'All' || p.category === boardCategoryFilter;
-    return matchesSearch && matchesCat;
-  });
-
-  // User's submitted feedback
+  // User's submitted feedback records
   const userTickets = allFeedbacks.filter(f => f.source === 'User Portal' || f.source === 'Manual');
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-app, #f8fafc)', color: 'var(--text-main, #0f172a)', display: 'flex', flexDirection: 'column' }}>
+    <div 
+      className="user-portal-root"
+      style={{ 
+        minHeight: '100vh', 
+        background: 'var(--bg-app, #F7F2E7)', 
+        color: 'var(--text-main, #121212)', 
+        display: 'flex', 
+        flexDirection: 'column',
+        fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif"
+      }}
+    >
       
-      {/* ── Top Customer Navigation Bar ── */}
-      <header style={{
-        background: 'var(--bg-card, #ffffff)',
-        borderBottom: '1px solid var(--border-medium, #e2e8f0)',
-        padding: '0 32px',
-        height: '68px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        position: 'sticky',
-        top: 0,
-        zIndex: 40,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-      }}>
-        {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#ffffff',
-            boxShadow: '0 4px 12px rgba(5, 150, 105, 0.35)'
-          }}>
-            <Sparkles size={20} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-main, #0f172a)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>Customer Voice & Feedback Portal</span>
-              <span style={{ fontSize: '0.68rem', background: '#ecfdf5', color: '#047857', padding: '2px 8px', borderRadius: '9999px', fontWeight: 700, border: '1px solid #a7f3d0' }}>
-                End-User Workspace
-              </span>
-            </div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>
-              Connected to AI Product Manager Copilot (Team 2)
-            </div>
-          </div>
+      {/* ── 1. TOP NAVIGATION BAR ── */}
+      <header 
+        style={{
+          background: 'var(--bg-card, #ffffff)',
+          borderBottom: '2.5px solid var(--border-color, #121212)',
+          padding: '0 28px',
+          height: '70px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          boxShadow: '0 2px 0px var(--border-color, #121212)'
+        }}
+      >
+        {/* Left: Brand Identity Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <AppLogo size="sm" />
+          <span className="retro-sticker-orange" style={{ fontSize: '0.74rem', transform: 'rotate(-1deg)' }}>
+            USER DASHBOARD
+          </span>
         </div>
 
-        {/* Right Action Items */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          
-          {/* Quick Switch to Admin Copilot */}
+        {/* Center: Clean 3-Tab Navigation (SUBMIT IDEA · MY TICKETS · FAQS) */}
+        <nav style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <button
             type="button"
-            onClick={onSwitchToAdmin}
+            onClick={() => { setActiveTab('submit'); setSubmitSuccess(false); }}
+            style={{
+              padding: '8px 18px',
+              fontFamily: "'Bebas Neue', Impact, sans-serif",
+              fontSize: '1.15rem',
+              letterSpacing: '0.04em',
+              borderRadius: '6px',
+              border: '2px solid var(--border-color, #121212)',
+              background: activeTab === 'submit' ? '#B8F065' : 'var(--bg-card, #ffffff)',
+              color: activeTab === 'submit' ? '#090d16' : 'var(--text-main, #121212)',
+              boxShadow: activeTab === 'submit' 
+                ? '3px 3px 0px var(--border-color, #121212)' 
+                : '1.5px 1.5px 0px var(--border-color, #121212)',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            SUBMIT IDEA
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('my-tickets')}
+            style={{
+              padding: '8px 18px',
+              fontFamily: "'Bebas Neue', Impact, sans-serif",
+              fontSize: '1.15rem',
+              letterSpacing: '0.04em',
+              borderRadius: '6px',
+              border: '2px solid var(--border-color, #121212)',
+              background: activeTab === 'my-tickets' ? '#B8F065' : 'var(--bg-card, #ffffff)',
+              color: activeTab === 'my-tickets' ? '#090d16' : 'var(--text-main, #121212)',
+              boxShadow: activeTab === 'my-tickets' 
+                ? '3px 3px 0px var(--border-color, #121212)' 
+                : '1.5px 1.5px 0px var(--border-color, #121212)',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            MY TICKETS {userTickets.length > 0 && `(${userTickets.length})`}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('faq')}
+            style={{
+              padding: '8px 18px',
+              fontFamily: "'Bebas Neue', Impact, sans-serif",
+              fontSize: '1.15rem',
+              letterSpacing: '0.04em',
+              borderRadius: '6px',
+              border: '2px solid var(--border-color, #121212)',
+              background: activeTab === 'faq' ? '#B8F065' : 'var(--bg-card, #ffffff)',
+              color: activeTab === 'faq' ? '#090d16' : 'var(--text-main, #121212)',
+              boxShadow: activeTab === 'faq' 
+                ? '3px 3px 0px var(--border-color, #121212)' 
+                : '1.5px 1.5px 0px var(--border-color, #121212)',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            FAQS
+          </button>
+        </nav>
+
+        {/* Right: User Profile + Admin Studio + Theme Toggle + Logout */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          
+          {/* User Badge */}
+          <div 
+            onClick={onOpenSettings}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.15)',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              transition: 'all 150ms ease'
+              padding: '6px 12px',
+              borderRadius: '6px',
+              border: '2px solid var(--border-color, #121212)',
+              background: 'var(--bg-surface, #f8fafc)',
+              boxShadow: '2px 2px 0px var(--border-color, #121212)',
+              cursor: onOpenSettings ? 'pointer' : 'default'
             }}
-            title="Switch to Product Manager Admin Copilot"
+            title="Customer Profile"
           >
-            <ShieldCheck size={16} color="#60a5fa" />
-            <span>Switch to PM Admin Panel</span>
-          </button>
-
-          <div style={{ width: '1px', height: '28px', background: 'var(--border-medium, #e2e8f0)' }} />
-
-          {/* User Info */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '50%',
-              background: currentUser.avatarColor,
+              width: '24px',
+              height: '24px',
+              borderRadius: '4px',
+              background: '#059669',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '0.84rem',
-              fontWeight: 700
+              fontSize: '0.72rem',
+              fontWeight: 800
             }}>
-              {currentUser.avatarInitials}
+              CU
             </div>
-            <div style={{ textAlign: 'left' }}>
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                {currentUser.name}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)' }}>
-                {currentUser.company || 'Enterprise Tier'} · Customer
-              </div>
-            </div>
+            <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)' }}>
+              {currentUser.name || 'Customer User'}
+            </span>
           </div>
+
+          {/* 1-Click Dark / Light Mode Toggle */}
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '36px',
+                height: '36px',
+                borderRadius: '6px',
+                border: '2px solid var(--border-color, #121212)',
+                background: 'var(--bg-card, #ffffff)',
+                boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                cursor: 'pointer',
+                transition: 'transform 0.1s ease'
+              }}
+              onMouseEnter={e => e.currentTarget.style.transform = 'translate(-1px, -1px)'}
+              onMouseLeave={e => e.currentTarget.style.transform = 'none'}
+              title={`Switch to ${currentTheme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            >
+              {currentTheme === 'dark' ? (
+                <Sun size={17} color="#f59e0b" />
+              ) : (
+                <Moon size={17} color="#6366f1" />
+              )}
+            </button>
+          )}
 
           {/* Logout Button */}
           <button
             type="button"
             onClick={onLogout}
+            className="retro-btn-brutalist"
             style={{
-              background: 'transparent',
-              border: '1px solid var(--border-medium, #cbd5e1)',
-              borderRadius: '8px',
-              padding: '7px 12px',
-              color: '#dc2626',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '0.8rem',
-              fontWeight: 500
+              padding: '6px 14px',
+              fontSize: '1rem',
+              backgroundColor: 'var(--bg-card, #ffffff)',
+              color: 'var(--text-main, #121212)'
             }}
             title="Sign out of customer portal"
           >
             <LogOut size={15} />
-            <span>Sign Out</span>
+            <span>LOGOUT</span>
           </button>
         </div>
       </header>
 
-      {/* ── Sub Navigation Tabs ── */}
-      <div style={{
-        background: 'var(--bg-card, #ffffff)',
-        borderBottom: '1px solid var(--border-medium, #e2e8f0)',
-        padding: '0 32px',
-        display: 'flex',
-        gap: '24px'
-      }}>
-        <button
-          onClick={() => { setActiveTab('submit'); setSubmitSuccess(false); }}
-          style={{
-            padding: '14px 4px',
-            border: 'none',
-            borderBottom: activeTab === 'submit' ? '2.5px solid #059669' : '2.5px solid transparent',
-            background: 'transparent',
-            color: activeTab === 'submit' ? '#059669' : 'var(--text-secondary, #64748b)',
-            fontWeight: activeTab === 'submit' ? 700 : 500,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <MessageSquarePlus size={17} />
-          <span>Submit Feedback & Ideas</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('board')}
-          style={{
-            padding: '14px 4px',
-            border: 'none',
-            borderBottom: activeTab === 'board' ? '2.5px solid #059669' : '2.5px solid transparent',
-            background: 'transparent',
-            color: activeTab === 'board' ? '#059669' : 'var(--text-secondary, #64748b)',
-            fontWeight: activeTab === 'board' ? 700 : 500,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <ThumbsUp size={17} />
-          <span>Feature Request Board ({proposals.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('my-tickets')}
-          style={{
-            padding: '14px 4px',
-            border: 'none',
-            borderBottom: activeTab === 'my-tickets' ? '2.5px solid #059669' : '2.5px solid transparent',
-            background: 'transparent',
-            color: activeTab === 'my-tickets' ? '#059669' : 'var(--text-secondary, #64748b)',
-            fontWeight: activeTab === 'my-tickets' ? 700 : 500,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <ListOrdered size={17} />
-          <span>My Tickets & Status ({userTickets.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('faq')}
-          style={{
-            padding: '14px 4px',
-            border: 'none',
-            borderBottom: activeTab === 'faq' ? '2.5px solid #059669' : '2.5px solid transparent',
-            background: 'transparent',
-            color: activeTab === 'faq' ? '#059669' : 'var(--text-secondary, #64748b)',
-            fontWeight: activeTab === 'faq' ? 700 : 500,
-            fontSize: '0.88rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <HelpCircle size={17} />
-          <span>How Copilot Prioritizes</span>
-        </button>
-      </div>
-
-      {/* ── Main Tab Content ── */}
-      <main style={{ flex: 1, padding: '32px', maxWidth: '1200px', width: '100%', margin: '0 auto' }}>
+      {/* ── 2. MAIN WORKSPACE CONTENT ── */}
+      <main style={{ flex: 1, padding: '36px 28px', maxWidth: '1240px', width: '100%', margin: '0 auto' }}>
         
-        {/* TAB 1: SUBMIT FEEDBACK OR FEATURE */}
+        {/* ════════ TAB 1: SUBMIT IDEA ════════ */}
         {activeTab === 'submit' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '28px', alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             
-            {/* Submission Form Card */}
-            <div className="ref-card" style={{ padding: '28px' }}>
-              <div style={{ marginBottom: '20px' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--text-main, #0f172a)' }}>
-                  Share Your Thoughts or Feature Request
-                </h2>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted, #64748b)' }}>
-                  Your submission directly feeds into Team 2's LangChain AI pipeline to synthesize features and build our roadmap.
-                </p>
+            {/* Hero Heading */}
+            <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto 10px' }}>
+              <div style={{ display: 'inline-block', marginBottom: '8px' }}>
+                <span className="retro-sticker-orange" style={{ transform: 'rotate(-1deg)' }}>
+                  CUSTOMER VOICE INGESTION
+                </span>
               </div>
+              <h1 className="font-bebas" style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.8rem)', letterSpacing: '0.04em', margin: '4px 0 8px', lineHeight: 1, color: 'var(--text-main, #121212)' }}>
+                SHARE YOUR FEEDBACK OR FEATURE REQUEST
+              </h1>
+              <p style={{ margin: 0, fontSize: '0.94rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.5 }}>
+                Your submission is analyzed by CrewAI agents to categorize sentiment, estimate RICE impact, and formulate agile user stories.
+              </p>
+            </div>
 
-              {submitSuccess ? (
-                <div style={{
-                  background: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
-                  borderRadius: '12px',
-                  padding: '28px',
-                  textAlign: 'center',
-                  animation: 'fadeIn 200ms ease'
-                }}>
+            {/* Grid Layout: Form on Left, AI Pipeline Explanation on Right */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: '28px', alignItems: 'flex-start' }}>
+              
+              {/* Submission Card */}
+              <div className="retro-card" style={{ padding: '32px', background: 'var(--bg-card, #ffffff)' }}>
+                {submitSuccess ? (
                   <div style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '50%',
-                    background: '#10b981',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 16px',
-                    boxShadow: '0 6px 18px rgba(16, 185, 129, 0.35)'
+                    background: 'var(--bg-surface, #f8fafc)',
+                    border: '2px solid #10b981',
+                    borderRadius: '10px',
+                    padding: '32px',
+                    textAlign: 'center',
+                    boxShadow: '4px 4px 0px #10b981'
                   }}>
-                    <CheckCircle2 size={32} />
-                  </div>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '1.15rem', color: '#065f46', fontWeight: 700 }}>
-                    Feedback Successfully Received!
-                  </h3>
-                  <p style={{ margin: '0 0 20px', fontSize: '0.84rem', color: '#047857', lineHeight: 1.5, maxWidth: '440px', marginInline: 'auto' }}>
-                    Your ticket has been sent to the Product Manager Copilot. The AI engine will categorize sentiment, calculate RICE impact, and cluster it into active roadmap items.
-                  </p>
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setSubmitSuccess(false)}
-                      className="btn-primary-blue"
-                      style={{ background: '#059669', borderColor: '#047857' }}
-                    >
-                      Submit Another Feedback
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('board')}
-                      className="btn-secondary-white"
-                    >
-                      View Community Board
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmitFeedback} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                  
-                  {/* Title */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                      Topic / Feature Summary
-                    </label>
-                    <input
-                      type="text"
-                      value={feedbackTitle}
-                      onChange={e => setFeedbackTitle(e.target.value)}
-                      placeholder="e.g. Export roadmap to CSV or Support Dark Mode for tables"
-                      style={{
-                        width: '100%',
-                        padding: '10px 14px',
-                        fontSize: '0.86rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border-medium, #cbd5e1)',
-                        background: 'var(--bg-input, #ffffff)',
-                        color: 'var(--text-main, #0f172a)',
-                        outline: 'none'
-                      }}
-                    />
-                  </div>
-
-                  {/* Category & Tier Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                        Category
-                      </label>
-                      <select
-                        value={feedbackCategory}
-                        onChange={e => setFeedbackCategory(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          fontSize: '0.84rem',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border-medium, #cbd5e1)',
-                          background: 'var(--bg-input, #ffffff)',
-                          color: 'var(--text-main, #0f172a)',
-                          outline: 'none'
-                        }}
-                      >
-                        <option value="Feature Request">💡 Feature Request</option>
-                        <option value="Bug / Blocker">🐛 Bug / Blocker</option>
-                        <option value="User Experience">✨ User Experience</option>
-                        <option value="Performance">⚡ Performance & Speed</option>
-                        <option value="Integration">🔌 Integration & APIs</option>
-                        <option value="AI Features">🤖 AI & Automation</option>
-                        <option value="Billing">💳 Billing & Plans</option>
-                      </select>
+                    <div style={{
+                      width: '56px',
+                      height: '56px',
+                      borderRadius: '8px',
+                      background: '#10b981',
+                      border: '2px solid var(--border-color, #121212)',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      margin: '0 auto 16px',
+                      boxShadow: '3px 3px 0px var(--border-color, #121212)'
+                    }}>
+                      <CheckCircle2 size={32} />
                     </div>
 
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                        Customer Tier
-                      </label>
-                      <select
-                        value={customerTier}
-                        onChange={e => setCustomerTier(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          fontSize: '0.84rem',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border-medium, #cbd5e1)',
-                          background: 'var(--bg-input, #ffffff)',
-                          color: 'var(--text-main, #0f172a)',
-                          outline: 'none'
-                        }}
+                    <h3 className="font-bebas" style={{ fontSize: '1.9rem', letterSpacing: '0.04em', color: '#10b981', margin: '0 0 6px' }}>
+                      FEEDBACK INGESTED SUCCESSFULLY!
+                    </h3>
+                    <p style={{ margin: '0 0 6px', fontSize: '0.86rem', fontFamily: 'monospace', fontWeight: 700, color: '#f97316' }}>
+                      Tracking ID: {lastSubmittedId}
+                    </p>
+                    <p style={{ margin: '0 0 24px', fontSize: '0.88rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.5 }}>
+                      Your ticket has been ingested into MongoDB Atlas and queued for autonomous CrewAI triage.
+                    </p>
+
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setSubmitSuccess(false)}
+                        className="retro-btn-brutalist"
+                        style={{ padding: '8px 20px', fontSize: '1.05rem', backgroundColor: '#B8F065', color: '#090d16', fontWeight: 800 }}
                       >
-                        <option value="Enterprise">Enterprise (High Impact)</option>
-                        <option value="Pro">Pro Tier</option>
-                        <option value="Starter">Starter Tier</option>
-                        <option value="Free">Free Community</option>
-                      </select>
+                        SUBMIT ANOTHER IDEA
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('my-tickets')}
+                        className="retro-btn-brutalist"
+                        style={{ padding: '8px 20px', fontSize: '1.05rem', backgroundColor: 'var(--bg-card, #ffffff)', color: 'var(--text-main, #121212)' }}
+                      >
+                        VIEW MY TICKETS &gt;
+                      </button>
                     </div>
                   </div>
-
-                  {/* Product Area & Star Rating */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                ) : (
+                  <form onSubmit={handleSubmitFeedback} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    
+                    {/* Feature Title */}
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                        Product Area
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                        Feature Title / Topic Summary
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={feedbackTitle}
+                        onChange={e => setFeedbackTitle(e.target.value)}
+                        placeholder="e.g. Export roadmap to CSV or Support Dark Mode for tables"
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px',
+                          fontSize: '0.9rem',
+                          borderRadius: '6px',
+                          border: '2px solid var(--border-color, #121212)',
+                          boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                          background: 'var(--bg-surface, #f8fafc)',
+                          color: 'var(--text-main, #121212)',
+                          outline: 'none',
+                          fontFamily: 'inherit'
+                        }}
+                      />
+                    </div>
+
+                    {/* Category & Tier */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                          Category
+                        </label>
+                        <select
+                          value={feedbackCategory}
+                          onChange={e => setFeedbackCategory(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            fontSize: '0.86rem',
+                            borderRadius: '6px',
+                            border: '2px solid var(--border-color, #121212)',
+                            boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                            background: 'var(--bg-surface, #f8fafc)',
+                            color: 'var(--text-main, #121212)',
+                            outline: 'none',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <option value="Feature Request">Feature Request</option>
+                          <option value="Bug / Technical">Bug / Technical</option>
+                          <option value="Performance">Performance & Speed</option>
+                          <option value="Integration">Integration & APIs</option>
+                          <option value="AI Features">AI Features & Agents</option>
+                          <option value="Usability / UI">Usability / UI Polish</option>
+                          <option value="Billing">Billing & Account</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                          Customer Account Tier
+                        </label>
+                        <select
+                          value={customerTier}
+                          onChange={e => setCustomerTier(e.target.value)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            fontSize: '0.86rem',
+                            borderRadius: '6px',
+                            border: '2px solid var(--border-color, #121212)',
+                            boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                            background: 'var(--bg-surface, #f8fafc)',
+                            color: 'var(--text-main, #121212)',
+                            outline: 'none',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <option value="Enterprise">Enterprise Tier (High Reach)</option>
+                          <option value="Pro">Pro Tier</option>
+                          <option value="Growth">Growth Tier</option>
+                          <option value="Community">Free / Community</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Affected Product Module */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                        Affected Product Module
                       </label>
                       <select
                         value={productModule}
@@ -559,175 +467,273 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
                         style={{
                           width: '100%',
                           padding: '10px 12px',
-                          fontSize: '0.84rem',
-                          borderRadius: '8px',
-                          border: '1px solid var(--border-medium, #cbd5e1)',
-                          background: 'var(--bg-input, #ffffff)',
-                          color: 'var(--text-main, #0f172a)',
-                          outline: 'none'
+                          fontSize: '0.86rem',
+                          borderRadius: '6px',
+                          border: '2px solid var(--border-color, #121212)',
+                          boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                          background: 'var(--bg-surface, #f8fafc)',
+                          color: 'var(--text-main, #121212)',
+                          outline: 'none',
+                          fontFamily: 'inherit',
+                          cursor: 'pointer'
                         }}
                       >
                         <option value="Web Application">Web Application</option>
                         <option value="CSV Ingestion Engine">CSV Ingestion Engine</option>
-                        <option value="PRD Generator">PRD Generator</option>
-                        <option value="Roadmap Kanban">Roadmap Kanban</option>
-                        <option value="Analytics Dashboard">Analytics Dashboard</option>
+                        <option value="PRD Studio Generator">PRD Studio Generator</option>
+                        <option value="Roadmap Horizons">Roadmap Horizons Kanban</option>
+                        <option value="AI Copilot Assistant">AI Copilot Assistant</option>
+                        <option value="RICE Matrix Calculator">RICE Matrix Calculator</option>
                       </select>
                     </div>
 
+                    {/* Detailed Problem Statement */}
                     <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                        Experience Rating
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                        Detailed Problem Statement & Proposed Solution
                       </label>
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', height: '42px' }}>
+                      <textarea
+                        required
+                        rows={5}
+                        value={feedbackText}
+                        onChange={e => setFeedbackText(e.target.value)}
+                        placeholder="Describe what pain point you're experiencing, what benefit the feature would bring, and how you imagine it working..."
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px',
+                          fontSize: '0.9rem',
+                          borderRadius: '6px',
+                          border: '2px solid var(--border-color, #121212)',
+                          boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                          background: 'var(--bg-surface, #f8fafc)',
+                          color: 'var(--text-main, #121212)',
+                          outline: 'none',
+                          resize: 'vertical',
+                          fontFamily: 'inherit',
+                          lineHeight: 1.5
+                        }}
+                      />
+                    </div>
+
+                    {/* Satisfaction Rating */}
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginBottom: '6px' }}>
+                        Overall Satisfaction Score
+                      </label>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         {[1, 2, 3, 4, 5].map(star => (
                           <button
                             key={star}
                             type="button"
                             onClick={() => setRating(star)}
                             style={{
-                              background: 'transparent',
+                              background: 'none',
                               border: 'none',
                               cursor: 'pointer',
                               padding: '2px',
-                              color: star <= rating ? '#f59e0b' : '#cbd5e1'
+                              color: star <= rating ? '#f59e0b' : 'var(--text-muted, #94a3b8)',
+                              transition: 'transform 0.1s ease'
                             }}
                           >
-                            <Star size={22} fill={star <= rating ? '#f59e0b' : 'none'} />
+                            <Star size={24} fill={star <= rating ? '#f59e0b' : 'none'} />
                           </button>
                         ))}
-                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary, #64748b)', marginLeft: '6px' }}>
-                          {rating} / 5
+                        <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main, #121212)', marginLeft: '8px' }}>
+                          {rating} / 5 Stars
                         </span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Detailed Feedback Text */}
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main, #0f172a)', marginBottom: '6px' }}>
-                      Detailed Feedback or Request Description
-                    </label>
-                    <textarea
-                      required
-                      rows={4}
-                      value={feedbackText}
-                      onChange={e => setFeedbackText(e.target.value)}
-                      placeholder="Please describe the challenge you encountered, how it impacts your workflow, or what functionality you would love to see..."
+                    {/* Submit Button */}
+                    <button
+                      type="submit"
+                      disabled={isSubmitting || !feedbackText.trim()}
+                      className="retro-btn-brutalist"
                       style={{
-                        width: '100%',
-                        padding: '12px 14px',
-                        fontSize: '0.86rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border-medium, #cbd5e1)',
-                        background: 'var(--bg-input, #ffffff)',
-                        color: 'var(--text-main, #0f172a)',
-                        outline: 'none',
-                        resize: 'vertical'
+                        padding: '12px 24px',
+                        fontSize: '1.2rem',
+                        backgroundColor: '#B8F065',
+                        color: '#090d16',
+                        fontWeight: 900,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '10px',
+                        marginTop: '8px'
                       }}
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || !feedbackText.trim()}
-                    style={{
-                      padding: '12px 24px',
-                      borderRadius: '8px',
-                      background: '#059669',
-                      border: 'none',
-                      color: '#ffffff',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      boxShadow: '0 4px 12px rgba(5, 150, 105, 0.35)',
-                      transition: 'background 150ms ease'
-                    }}
-                  >
-                    <Send size={16} />
-                    <span>{isSubmitting ? 'Submitting to Copilot...' : 'Submit to Product Management Team'}</span>
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {/* Right Information Panel */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              
-              {/* How your feedback is processed card */}
-              <div className="ref-card" style={{ padding: '22px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(5, 150, 105, 0.15)', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <TrendingUp size={18} />
-                  </div>
-                  <h4 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                    How AI Copilot Uses Your Feedback
-                  </h4>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#ecfdf5', color: '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                      1
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main, #0f172a)' }}>Real-Time Ingestion</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>Your submission immediately syncs with the PM team's MongoDB database.</div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#ecfdf5', color: '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                      2
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main, #0f172a)' }}>Semantic Clustering</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>LangChain LLMs group your input with related customer requests into common themes.</div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#ecfdf5', color: '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                      3
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main, #0f172a)' }}>RICE Prioritization</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>Impact is calculated based on customer tier, frequency, and estimated engineering effort.</div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#ecfdf5', color: '#047857', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.74rem', fontWeight: 700, flexShrink: 0 }}>
-                      4
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main, #0f172a)' }}>PRD Studio & Release</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>Product Managers convert the highest-ranking themes into full PRDs and roadmaps.</div>
-                    </div>
-                  </div>
-                </div>
+                    >
+                      <Send size={18} />
+                      <span>{isSubmitting ? 'INGESTING TO COPILOT...' : 'SUBMIT FEEDBACK & REQUEST >'}</span>
+                    </button>
+                  </form>
+                )}
               </div>
 
-              {/* Live Workspace Stats */}
-              <div className="ref-card" style={{ padding: '20px', background: 'var(--bg-surface, #f8fafc)' }}>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted, #64748b)', textTransform: 'uppercase', marginBottom: '12px' }}>
-                  Workspace Activity
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div style={{ background: 'var(--bg-card, #ffffff)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-medium, #e2e8f0)' }}>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#059669' }}>{allFeedbacks.length}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)' }}>Total Feedback Items</div>
+              {/* Right Panel: How AI Processes Your Feedback */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                
+                <div className="retro-card" style={{ padding: '24px', background: 'var(--bg-card, #ffffff)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+                    <div style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '6px',
+                      background: '#2563eb',
+                      border: '1.5px solid var(--border-color, #121212)',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <TrendingUp size={18} />
+                    </div>
+                    <span className="font-bebas" style={{ fontSize: '1.25rem', letterSpacing: '0.04em', color: 'var(--text-main, #121212)' }}>
+                      AUTONOMOUS AI PIPELINE
+                    </span>
                   </div>
-                  <div style={{ background: 'var(--bg-card, #ffffff)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-medium, #e2e8f0)' }}>
-                    <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#2563eb' }}>{proposals.length}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)' }}>Community Proposals</div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <div style={{
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        background: '#3b82f6',
+                        border: '1.5px solid var(--border-color, #121212)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        flexShrink: 0
+                      }}>
+                        1
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main, #121212)' }}>Real-Time Ingestion</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.4 }}>
+                          Directly written to MongoDB Atlas and broadcasted to active PM dashboards.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <div style={{
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        background: '#10b981',
+                        border: '1.5px solid var(--border-color, #121212)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        flexShrink: 0
+                      }}>
+                        2
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main, #121212)' }}>Sentiment Classification</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.4 }}>
+                          GroqCloud LLaMA-3 classifies sentiment polarity and tags urgency coefficients.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <div style={{
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        background: '#f59e0b',
+                        border: '1.5px solid var(--border-color, #121212)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        flexShrink: 0
+                      }}>
+                        3
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main, #121212)' }}>RICE Prioritization</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.4 }}>
+                          Scored mathematically using Reach × Impact × Confidence / Effort.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                      <div style={{
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '6px',
+                        background: '#a855f7',
+                        border: '1.5px solid var(--border-color, #121212)',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.8rem',
+                        fontWeight: 800,
+                        flexShrink: 0
+                      }}>
+                        4
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main, #121212)' }}>PRD Studio & Release</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.4 }}>
+                          Engineers convert top clusters into Gherkin BDD agile stories for sprint delivery.
+                        </div>
+                      </div>
+                    </div>
+
                   </div>
                 </div>
+
+                {/* Live Workspace Activity Card */}
+                <div className="retro-card" style={{ padding: '22px', background: 'var(--bg-card, #ffffff)' }}>
+                  <span className="font-bebas" style={{ fontSize: '1.15rem', letterSpacing: '0.04em', color: 'var(--text-secondary, #64748b)' }}>
+                    WORKSPACE ACTIVITY BENCHMARK
+                  </span>
+                  
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>
+                    <div style={{
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1.5px solid var(--border-color, #121212)',
+                      background: 'var(--bg-surface, #f8fafc)'
+                    }}>
+                      <div className="font-bebas" style={{ fontSize: '1.8rem', color: '#10b981', lineHeight: 1 }}>
+                        {allFeedbacks.length}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary, #64748b)' }}>
+                        Total Tickets Ingested
+                      </div>
+                    </div>
+
+                    <div style={{
+                      padding: '12px',
+                      borderRadius: '6px',
+                      border: '1.5px solid var(--border-color, #121212)',
+                      background: 'var(--bg-surface, #f8fafc)'
+                    }}>
+                      <div className="font-bebas" style={{ fontSize: '1.8rem', color: '#3b82f6', lineHeight: 1 }}>
+                        {userTickets.length}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary, #64748b)' }}>
+                        My Active Submissions
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
               </div>
 
             </div>
@@ -735,210 +741,135 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
           </div>
         )}
 
-        {/* TAB 2: PUBLIC FEATURE REQUEST & UPVOTE BOARD */}
-        {activeTab === 'board' && (
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
+        {/* ════════ TAB 2: MY TICKETS & LIFECYCLE ════════ */}
+        {activeTab === 'my-tickets' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-main, #0f172a)' }}>
-                  Customer Feature Request Board
+                <span className="retro-sticker-yellow" style={{ transform: 'rotate(-1deg)' }}>
+                  TICKET LIFECYCLE TRACKER
+                </span>
+                <h2 className="font-bebas" style={{ fontSize: '2.4rem', letterSpacing: '0.04em', margin: '4px 0 0', color: 'var(--text-main, #121212)' }}>
+                  MY SUBMITTED TICKETS & COPILOT STATUS
                 </h2>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted, #64748b)' }}>
-                  Vote for the capabilities you want Team 2 to build next. Highest upvoted ideas receive priority RICE scoring.
+                <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: 'var(--text-secondary, #475569)' }}>
+                  Monitor how your submissions move from initial ingestion through sentiment analysis, RICE scoring, and PRD release.
                 </p>
               </div>
 
-              {/* Filters & Search */}
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <div className="clean-search-box" style={{ width: '260px' }}>
-                  <Search size={15} color="#64748b" />
-                  <input
-                    type="text"
-                    placeholder="Search feature ideas..."
-                    value={boardSearch}
-                    onChange={e => setBoardSearch(e.target.value)}
-                  />
-                </div>
-
-                <select
-                  value={boardCategoryFilter}
-                  onChange={e => setBoardCategoryFilter(e.target.value)}
-                  style={{
-                    padding: '8px 12px',
-                    fontSize: '0.82rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--border-medium, #cbd5e1)',
-                    background: 'var(--bg-input, #ffffff)',
-                    color: 'var(--text-main, #0f172a)'
-                  }}
-                >
-                  <option value="All">All Categories</option>
-                  <option value="Integration">Integration</option>
-                  <option value="Feature Request">Feature Request</option>
-                  <option value="AI Features">AI Features</option>
-                  <option value="Performance">Performance</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Proposals List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {filteredProposals.map(proposal => (
-                <div
-                  key={proposal.id}
-                  className="ref-card"
-                  style={{
-                    padding: '20px 24px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '20px',
-                    transition: 'transform 150ms ease, box-shadow 150ms ease'
-                  }}
-                >
-                  {/* Upvote Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleVote(proposal.id)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '56px',
-                      height: '62px',
-                      borderRadius: '10px',
-                      border: proposal.hasVoted ? '2px solid #059669' : '1px solid var(--border-medium, #cbd5e1)',
-                      background: proposal.hasVoted ? '#ecfdf5' : 'var(--bg-surface, #f8fafc)',
-                      color: proposal.hasVoted ? '#047857' : 'var(--text-secondary, #475569)',
-                      cursor: 'pointer',
-                      transition: 'all 150ms ease',
-                      flexShrink: 0
-                    }}
-                    title={proposal.hasVoted ? 'Remove your vote' : 'Upvote this feature'}
-                  >
-                    <ThumbsUp size={18} fill={proposal.hasVoted ? '#059669' : 'none'} />
-                    <span style={{ fontSize: '0.86rem', fontWeight: 800, marginTop: '4px' }}>
-                      {proposal.votes}
-                    </span>
-                  </button>
-
-                  {/* Proposal Details */}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                      <span style={{
-                        fontSize: '0.72rem',
-                        padding: '2px 8px',
-                        borderRadius: '9999px',
-                        fontWeight: 600,
-                        background: proposal.status === 'Shipped' ? '#dcfce7' : proposal.status === 'In Development' ? '#e0f2fe' : '#fef3c7',
-                        color: proposal.status === 'Shipped' ? '#15803d' : proposal.status === 'In Development' ? '#0369a1' : '#b45309',
-                        border: `1px solid ${proposal.status === 'Shipped' ? '#bbf7d0' : proposal.status === 'In Development' ? '#bae6fd' : '#fde68a'}`
-                      }}>
-                        {proposal.status}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>
-                        {proposal.category}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>·</span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted, #64748b)' }}>
-                        Submitted by {proposal.author} on {proposal.date}
-                      </span>
-                    </div>
-
-                    <h3 style={{ margin: '0 0 6px', fontSize: '1.02rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                      {proposal.title}
-                    </h3>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.45 }}>
-                      {proposal.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: MY SUBMITTED FEEDBACK & STATUS */}
-        {activeTab === 'my-tickets' && (
-          <div>
-            <div style={{ marginBottom: '24px' }}>
-              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-main, #0f172a)' }}>
-                My Submitted Feedback & Live Lifecycle
-              </h2>
-              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted, #64748b)' }}>
-                Track how your issues, tickets, and ideas progress through Team 2's AI Product Management Copilot pipeline.
-              </p>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('submit'); setSubmitSuccess(false); }}
+                className="retro-btn-brutalist"
+                style={{ padding: '8px 18px', fontSize: '1.05rem', backgroundColor: '#B8F065', color: '#090d16', fontWeight: 800 }}
+              >
+                + SUBMIT NEW TICKET
+              </button>
             </div>
 
             {userTickets.length === 0 ? (
-              <div className="ref-card" style={{ padding: '48px', textAlign: 'center' }}>
-                <MessageSquare size={40} color="#94a3b8" style={{ margin: '0 auto 12px' }} />
-                <h4 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: 'var(--text-main, #0f172a)' }}>
-                  No Tickets Submitted Yet
-                </h4>
-                <p style={{ margin: '0 0 20px', fontSize: '0.82rem', color: 'var(--text-muted, #64748b)' }}>
+              <div className="retro-card" style={{ padding: '48px', textAlign: 'center', background: 'var(--bg-card, #ffffff)' }}>
+                <MessageSquare size={44} color="#94a3b8" style={{ margin: '0 auto 12px' }} />
+                <h3 className="font-bebas" style={{ fontSize: '1.8rem', color: 'var(--text-main, #121212)', margin: '0 0 6px' }}>
+                  NO TICKETS SUBMITTED YET
+                </h3>
+                <p style={{ margin: '0 0 20px', fontSize: '0.9rem', color: 'var(--text-secondary, #475569)' }}>
                   You haven't submitted any feedback in this workstation session.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('submit')}
-                  className="btn-primary-blue"
-                  style={{ background: '#059669', borderColor: '#047857' }}
+                  className="retro-btn-brutalist"
+                  style={{ padding: '10px 22px', fontSize: '1.1rem', backgroundColor: '#B8F065', color: '#090d16', fontWeight: 800 }}
                 >
-                  Submit Your First Feedback
+                  SUBMIT YOUR FIRST IDEA &gt;
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {userTickets.map(ticket => (
-                  <div key={ticket.id} className="ref-card" style={{ padding: '22px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <div key={ticket.id} className="retro-card" style={{ padding: '24px', background: 'var(--bg-card, #ffffff)' }}>
+                    
+                    {/* Header Row */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '0.82rem', fontFamily: 'monospace', fontWeight: 700, color: '#059669' }}>
+                        <span style={{ fontSize: '0.9rem', fontFamily: 'monospace', fontWeight: 800, color: '#f97316' }}>
                           {ticket.id}
                         </span>
-                        <span className="badge-pill badge-source-general">
+                        <span style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          padding: '3px 8px',
+                          borderRadius: '4px',
+                          border: '1.5px solid var(--border-color, #121212)',
+                          background: 'var(--bg-surface, #f8fafc)',
+                          color: 'var(--text-main, #121212)'
+                        }}>
                           {ticket.category}
                         </span>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #64748b)' }}>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, #94a3b8)', fontFamily: 'monospace' }}>
                           {ticket.date}
                         </span>
                       </div>
-                      <span className="badge-pill badge-status-completed">
-                        {ticket.status}
+
+                      <span style={{
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        padding: '3px 10px',
+                        borderRadius: '4px',
+                        border: '1.5px solid var(--border-color, #121212)',
+                        background: 'rgba(16, 185, 129, 0.15)',
+                        color: '#10b981'
+                      }}>
+                        {ticket.status.toUpperCase()}
                       </span>
                     </div>
 
-                    <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: 'var(--text-main, #0f172a)', fontWeight: 500 }}>
+                    {/* Statement Quote */}
+                    <p style={{
+                      margin: '0 0 18px',
+                      fontSize: '0.94rem',
+                      fontWeight: 600,
+                      color: 'var(--text-main, #121212)',
+                      padding: '12px 14px',
+                      borderRadius: '6px',
+                      border: '1.5px solid var(--border-color, #121212)',
+                      background: 'var(--bg-surface, #f8fafc)',
+                      boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                      lineHeight: 1.45
+                    }}>
                       "{ticket.feedbackText}"
                     </p>
 
-                    {/* Progress Stepper */}
+                    {/* 4-Stage Lifecycle Stepper */}
                     <div style={{
                       background: 'var(--bg-surface, #f8fafc)',
                       borderRadius: '8px',
-                      padding: '12px 16px',
-                      border: '1px solid var(--border-medium, #e2e8f0)',
+                      padding: '14px 18px',
+                      border: '1.5px solid var(--border-color, #121212)',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between'
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '8px'
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', fontSize: '0.76rem', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontSize: '0.8rem', fontWeight: 800 }}>
                         <CheckCircle2 size={16} />
                         <span>1. Ingested</span>
                       </div>
-                      <ArrowRight size={14} color="#94a3b8" />
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', fontSize: '0.76rem', fontWeight: 600 }}>
+                      <ArrowRight size={14} color="var(--text-muted, #94a3b8)" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontSize: '0.8rem', fontWeight: 800 }}>
                         <CheckCircle2 size={16} />
                         <span>2. Sentiment Analyzed</span>
                       </div>
-                      <ArrowRight size={14} color="#94a3b8" />
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#2563eb', fontSize: '0.76rem', fontWeight: 600 }}>
+                      <ArrowRight size={14} color="var(--text-muted, #94a3b8)" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#3b82f6', fontSize: '0.8rem', fontWeight: 800 }}>
                         <Clock size={16} />
                         <span>3. RICE Backlog</span>
                       </div>
-                      <ArrowRight size={14} color="#94a3b8" />
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted, #94a3b8)', fontSize: '0.76rem' }}>
+                      <ArrowRight size={14} color="var(--text-muted, #94a3b8)" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted, #94a3b8)', fontSize: '0.8rem', fontWeight: 600 }}>
                         <span>4. PRD Release</span>
                       </div>
                     </div>
@@ -949,43 +880,66 @@ export const UserPortalPage: React.FC<UserPortalPageProps> = ({
           </div>
         )}
 
-        {/* TAB 4: FAQ & ABOUT COPILOT */}
+        {/* ════════ TAB 3: FAQS & ABOUT COPILOT ════════ */}
         {activeTab === 'faq' && (
-          <div className="ref-card" style={{ padding: '32px' }}>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 8px', color: 'var(--text-main, #0f172a)' }}>
-              How Team 2's AI Product Manager Copilot Works
+          <div className="retro-card" style={{ padding: '36px', background: 'var(--bg-card, #ffffff)' }}>
+            <span className="retro-sticker-orange" style={{ transform: 'rotate(-1deg)' }}>
+              KNOWLEDGE BASE
+            </span>
+            <h2 className="font-bebas" style={{ fontSize: '2.4rem', letterSpacing: '0.04em', margin: '4px 0 6px', color: 'var(--text-main, #121212)' }}>
+              HOW AI PRODUCT MANAGER COPILOT PRIORITIZES
             </h2>
-            <p style={{ margin: '0 0 24px', fontSize: '0.84rem', color: 'var(--text-muted, #64748b)' }}>
-              A brief guide explaining how customer submissions are analyzed and turned into product features.
+            <p style={{ margin: '0 0 28px', fontSize: '0.92rem', color: 'var(--text-secondary, #475569)' }}>
+              A comprehensive guide to understanding how customer voice is synthesized into agile PRDs, user stories, and roadmap delivery.
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              <div style={{ borderBottom: '1px solid var(--border-medium, #e2e8f0)', paddingBottom: '16px' }}>
-                <h4 style={{ margin: '0 0 6px', fontSize: '0.94rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                  What happens when I submit feedback?
-                </h4>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.5 }}>
-                  Your submission is processed by FastAPI and stored in MongoDB Atlas. Our LangChain AI pipeline classifies sentiment (positive, neutral, negative) and tags categories (UX, Bug, Performance, Integration).
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              
+              <div style={{
+                padding: '18px 20px',
+                borderRadius: '8px',
+                border: '2px solid var(--border-color, #121212)',
+                background: 'var(--bg-surface, #f8fafc)',
+                boxShadow: '3px 3px 0px var(--border-color, #121212)'
+              }}>
+                <h3 className="font-bebas" style={{ fontSize: '1.25rem', letterSpacing: '0.03em', color: '#2563eb', margin: '0 0 6px' }}>
+                  What happens immediately after I submit feedback?
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.55 }}>
+                  Your submission is processed by FastAPI and stored persistently in MongoDB Atlas. Our multi-agent LLM pipeline classifies sentiment (positive, neutral, negative), extracts key urgency parameters, and assigns product categories in sub-second background execution.
                 </p>
               </div>
 
-              <div style={{ borderBottom: '1px solid var(--border-medium, #e2e8f0)', paddingBottom: '16px' }}>
-                <h4 style={{ margin: '0 0 6px', fontSize: '0.94rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                  How does the RICE score decide roadmap priorities?
-                </h4>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.5 }}>
-                  The RICE formula evaluates <code>(Reach × Impact × Confidence) / Effort</code>. Enterprise tier customers and frequently reported pain points receive higher reach and impact coefficients.
+              <div style={{
+                padding: '18px 20px',
+                borderRadius: '8px',
+                border: '2px solid var(--border-color, #121212)',
+                background: 'var(--bg-surface, #f8fafc)',
+                boxShadow: '3px 3px 0px var(--border-color, #121212)'
+              }}>
+                <h3 className="font-bebas" style={{ fontSize: '1.25rem', letterSpacing: '0.03em', color: '#059669', margin: '0 0 6px' }}>
+                  How does the RICE score decide sprint priorities?
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.55 }}>
+                  The RICE formula evaluates <code>(Reach × Impact × Confidence) / Effort</code>. Enterprise account requests receive higher reach multipliers, recurring customer pain points get priority impact weighting, and features with lower engineering effort achieve top sprint rankings.
                 </p>
               </div>
 
-              <div>
-                <h4 style={{ margin: '0 0 6px', fontSize: '0.94rem', fontWeight: 700, color: 'var(--text-main, #0f172a)' }}>
-                  How do I switch to the Product Manager Admin Panel?
-                </h4>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.5 }}>
-                  Click the <strong>"Switch to PM Admin Panel"</strong> button in the top header. You can freely toggle between both views to see how customer feedback looks from the Product Manager's perspective.
+              <div style={{
+                padding: '18px 20px',
+                borderRadius: '8px',
+                border: '2px solid var(--border-color, #121212)',
+                background: 'var(--bg-surface, #f8fafc)',
+                boxShadow: '3px 3px 0px var(--border-color, #121212)'
+              }}>
+                <h3 className="font-bebas" style={{ fontSize: '1.25rem', letterSpacing: '0.03em', color: '#d97706', margin: '0 0 6px' }}>
+                  How do I switch between Customer Portal and Admin Studio?
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary, #475569)', lineHeight: 1.55 }}>
+                  Click the <strong>"ADMIN STUDIO"</strong> coral button in the top right header. You can freely toggle between both views to see how customer feedback is clustered into PRDs and roadmap horizons by the Product Management team.
                 </p>
               </div>
+
             </div>
           </div>
         )}

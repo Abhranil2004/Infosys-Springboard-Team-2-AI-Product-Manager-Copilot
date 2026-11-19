@@ -221,65 +221,17 @@ async def classify_feedback(
     provider: Optional[str] = None
 ) -> FeedbackClassificationResult:
     """
-    Classifies a customer feedback ticket.
-    Uses LangChain if an LLM is configured; otherwise uses local heuristics.
+    Classifies a customer feedback ticket using CrewAI Feedback Analyst Agent.
+    Falls back to local heuristic pipeline if no LLM provider is configured.
     """
-    llm = get_llm(provider=provider)
-
-    if llm is None:
-        return generate_heuristic_classification(
-            text=text,
-            feedback_id=feedback_id,
-            customer_tier=customer_tier,
-            rating=rating
-        )
-
-    # Call LangChain model
-    try:
-        from langchain_core.messages import SystemMessage, HumanMessage
-
-        user_prompt = f"Feedback: {text}\nCustomer Tier: {customer_tier or 'Standard'}\nRating: {rating or 'N/A'}"
-        messages = [
-            SystemMessage(content=PROMPT_TEMPLATE),
-            HumanMessage(content=user_prompt)
-        ]
-
-        response = await asyncio.to_thread(llm.invoke, messages)
-        raw_output = response.content if hasattr(response, "content") else str(response)
-
-        # Parse JSON output from model response
-        clean_json = raw_output.strip()
-        if "```" in clean_json:
-            match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", clean_json)
-            if match:
-                clean_json = match.group(1)
-
-        data = json.loads(clean_json)
-
-        return FeedbackClassificationResult(
-            feedback_id=feedback_id,
-            sentiment=data.get("sentiment", "neutral"),
-            sentiment_score=float(data.get("sentiment_score", 0.0)),
-            confidence=float(data.get("confidence", 0.9)),
-            category=data.get("category", "User Experience"),
-            sub_category=data.get("sub_category"),
-            urgency=data.get("urgency", "medium"),
-            keywords=data.get("keywords", []),
-            summary=data.get("summary", text[:100]),
-            reasoning=data.get("reasoning"),
-            provider_used=provider or "langchain_llm"
-        )
-
-    except Exception as err:
-        logger.warning(f"LLM call failed ({err}), falling back to local classifier")
-        res = generate_heuristic_classification(
-            text=text,
-            feedback_id=feedback_id,
-            customer_tier=customer_tier,
-            rating=rating
-        )
-        res.reasoning = f"(Local fallback: {err}) " + (res.reasoning or "")
-        return res
+    from app.services.crew_manager import classify_feedback_with_crew
+    return await classify_feedback_with_crew(
+        text=text,
+        feedback_id=feedback_id,
+        customer_tier=customer_tier,
+        rating=rating,
+        provider=provider
+    )
 
 
 async def classify_feedback_batch(
@@ -287,17 +239,10 @@ async def classify_feedback_batch(
     provider: Optional[str] = None,
     max_concurrency: int = 5
 ) -> List[FeedbackClassificationResult]:
-    """Processes multiple feedbacks in parallel with a bounded concurrency pool."""
-    sem = asyncio.Semaphore(max_concurrency)
-
-    async def _process_one(item: FeedbackItem) -> FeedbackClassificationResult:
-        async with sem:
-            return await classify_feedback(
-                text=item.feedback_text,
-                feedback_id=item.feedback_id,
-                customer_tier=item.customer_tier,
-                rating=item.rating,
-                provider=provider
-            )
-
-    return await asyncio.gather(*[_process_one(f) for f in feedbacks])
+    """Processes multiple feedbacks concurrently using CrewAI."""
+    from app.services.crew_manager import classify_feedback_batch_with_crew
+    return await classify_feedback_batch_with_crew(
+        feedbacks=feedbacks,
+        provider=provider,
+        max_concurrency=max_concurrency
+    )

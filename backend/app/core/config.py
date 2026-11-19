@@ -13,19 +13,14 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "super_secret_pm_copilot_jwt_key_default_32_characters"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
-    MONGODB_URI: Optional[str] = None
+    MONGODB_URI: Optional[str] = "mongodb+srv://abhranildutta1903_db_user:Yzw6yDWTGNLaIjUr@infosys-ai-product-mana.us8z7sg.mongodb.net/?retryWrites=true&w=majority"
     DATABASE_NAME: str = "pm_copilot"
 
-    # LLM Providers Configuration
+    # CrewAI & LLM Providers Configuration (CrewAI + GroqCloud)
     DEFAULT_LLM_PROVIDER: str = "groq"
     GROQ_API_KEY: Optional[str] = None
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
-
-    GEMINI_API_KEY: Optional[str] = None
-    GEMINI_MODEL: str = "gemini-1.5-pro"
-
-    OPENROUTER_API_KEY: Optional[str] = None
-    OPENROUTER_MODEL: str = "anthropic/claude-3.5-sonnet"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    CREWAI_API_KEY: Optional[str] = None
 
     CORS_ORIGINS: List[str] = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000"]
 

@@ -1,3 +1,27 @@
+import sys
+import os
+
+os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
+os.environ["CREWAI_TELEMETRY_OPT_OUT"] = "true"
+os.environ["OTEL_SDK_DISABLED"] = "true"
+
+# Ensure both backend and root directories are on sys.path
+_current_dir = os.path.dirname(os.path.abspath(__file__))
+if _current_dir not in sys.path:
+    sys.path.insert(0, _current_dir)
+_root_dir = os.path.dirname(_current_dir)
+if _root_dir not in sys.path:
+    sys.path.insert(0, _root_dir)
+
+from dotenv import load_dotenv
+# Explicitly load environment variables from backend/.env and .env
+_backend_env = os.path.join(_current_dir, ".env")
+if os.path.exists(_backend_env):
+    load_dotenv(_backend_env, override=True)
+_root_env = os.path.join(_root_dir, ".env")
+if os.path.exists(_root_env):
+    load_dotenv(_root_env, override=False)
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -78,6 +102,7 @@ def read_root():
 
 
 @app.get("/health", tags=["Health"])
+@app.get("/api/health", tags=["Health"])
 def health_check():
     return {"status": "healthy"}
 

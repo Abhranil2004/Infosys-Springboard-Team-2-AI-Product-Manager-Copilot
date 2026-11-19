@@ -6,15 +6,21 @@ import { DashboardOverviewPage } from './pages/DashboardOverviewPage';
 import { ImportFeedbackPage } from './pages/ImportFeedbackPage';
 import { CSVPreviewValidationPage } from './pages/CSVPreviewValidationPage';
 import { FeedbackAnalysisPage } from './pages/FeedbackAnalysisPage';
+import { ThemesPage } from './pages/ThemesPage';
+import { PrioritizationPage } from './pages/PrioritizationPage';
+import { PRDStudioPage } from './pages/PRDStudioPage';
+import { RoadmapPage } from './pages/RoadmapPage';
 import { SystemArchitecturePage } from './pages/SystemArchitecturePage';
 import { LoginPage } from './pages/LoginPage';
 import { UserPortalPage } from './pages/UserPortalPage';
-import { 
-  FeedbackRecord, 
-  ImportHistoryRecord, 
-  CSVRowPreview, 
+import { CopilotDrawer } from './components/CopilotDrawer';
+import {
+  FeedbackRecord,
+  ImportHistoryRecord,
+  CSVRowPreview,
 } from './utils/copilotData';
-import { UserProfile, AuthUser } from './types';
+import { UserProfile, AuthUser, ThemeItem, FeatureItem, PRDDocument, AppNotification } from './types';
+import { api } from './services/api';
 import { CheckCircle2 } from 'lucide-react';
 
 interface DBStatusInfo {
@@ -36,19 +42,6 @@ export function App() {
     return null;
   });
 
-  const [workspaceMode, setWorkspaceMode] = useState<'admin' | 'user'>(() => {
-    try {
-      const saved = localStorage.getItem('copilot_auth_session');
-      if (saved) {
-        const u = JSON.parse(saved);
-        return u.role === 'user' ? 'user' : 'admin';
-      }
-    } catch {
-      // Fallback
-    }
-    return 'admin';
-  });
-
   // Navigation & Screen States
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -61,7 +54,7 @@ export function App() {
   });
 
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'appearance' | 'preferences'>('profile');
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'appearance' | 'preferences' | 'admins'>('profile');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
 
@@ -80,32 +73,48 @@ export function App() {
 
 
 
-  // Core Data Collections (Starts 100% empty - 0 records)
-  const [feedbacks, setFeedbacks] = useState<FeedbackRecord[]>(() => {
-    // Purge old mock data from previous sessions
-    try {
-      localStorage.removeItem('copilot_feedbacks_v2');
-      const cached = localStorage.getItem('copilot_feedbacks_live_v1');
-      if (cached) {
-        return JSON.parse(cached);
+  // Purge any old cache keys so NO fake demo data is ever persisted in localStorage
+  try {
+    const keysToRemove = [
+      'copilot_feedbacks_live_v1',
+      'copilot_real_feedbacks_v3',
+      'copilot_clean_themes_v1',
+      'copilot_clean_features_v1',
+      'copilot_clean_prds_v1',
+      'copilot_import_history_clean_v1',
+      'copilot_import_history_v2',
+      'copilot_import_history_v1',
+      'copilot_clean_notifications_v1',
+      'copilot_notifications_v1',
+      'copilot_notifications'
+    ];
+    keysToRemove.forEach(k => localStorage.removeItem(k));
+    Object.keys(localStorage).forEach(key => {
+      if (
+        key.startsWith('pm_copilot_') || 
+        key.startsWith('copilot_real_') ||
+        key.includes('notification')
+      ) {
+        localStorage.removeItem(key);
       }
-    } catch {
-      // Fallback to empty
-    }
-    return [];
-  });
+    });
+  } catch { }
 
-  const [importHistory, setImportHistory] = useState<ImportHistoryRecord[]>(() => {
-    try {
-      localStorage.removeItem('copilot_import_history_v2');
-      const cached = localStorage.getItem('copilot_import_history_live_v1');
-      if (cached) {
-        return JSON.parse(cached);
-      }
-    } catch {
-      // Fallback to empty
-    }
-    return [];
+  // Core Data Collections (Starts clean & empty — populated strictly from backend API)
+  const [feedbacks, setFeedbacks] = useState<FeedbackRecord[]>([]);
+  const [importHistory, setImportHistory] = useState<ImportHistoryRecord[]>([]);
+
+  // Agent Health Status State (Default offline until verified by backend)
+  const [agentStatuses, setAgentStatuses] = useState<{
+    agent_1_prd: 'online' | 'offline' | 'checking';
+    agent_2_stories: 'online' | 'offline' | 'checking';
+    agent_3_prioritization: 'online' | 'offline' | 'checking';
+    agent_4_copilot: 'online' | 'offline' | 'checking';
+  }>({
+    agent_1_prd: 'offline',
+    agent_2_stories: 'offline',
+    agent_3_prioritization: 'offline',
+    agent_4_copilot: 'offline'
   });
 
   // Preview & Validation State (Starts empty)
@@ -123,13 +132,80 @@ export function App() {
     duplicateCount: 0
   });
 
+  // Core AI & Product Data States (Starts strictly empty - populated ONLY from live backend)
+  const [themes, setThemes] = useState<ThemeItem[]>([]);
+  const [features, setFeatures] = useState<FeatureItem[]>([]);
+  const [prds, setPrds] = useState<PRDDocument[]>([]);
+  const [isCopilotOpen, setIsCopilotOpen] = useState<boolean>(false);
+  const [activePRDId, setActivePRDId] = useState<string>('');
+
+  // Real-time Request Notifications State (Starts strictly empty — zero dummy records)
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+
+  const addNotification = useCallback((notif: Omit<AppNotification, 'id' | 'timestamp' | 'read'>) => {
+    const newNotif: AppNotification = {
+      ...notif,
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      read: false
+    };
+    setNotifications(prev => [newNotif, ...prev]);
+    setToastMessage(`🔔 New Request: ${newNotif.title}`);
+    setTimeout(() => setToastMessage(null), 4500);
+  }, []);
+
+  const handleMarkNotificationRead = useCallback((id: string) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+  }, []);
+
+  const handleMarkAllNotificationsRead = useCallback(() => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  }, []);
+
+  const handleClearNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
+  const handleSynthesizeToFeature = (theme: ThemeItem) => {
+    const newFeature: FeatureItem = {
+      id: `FEAT-${Math.floor(200 + Math.random() * 800)}`,
+      title: theme.title,
+      description: theme.description,
+      category: theme.category,
+      source_theme_id: theme.theme_id,
+      reach: 2500,
+      impact: theme.severity === 'critical' ? 5 : 3,
+      confidence: 0.8,
+      effort: 3,
+      rice_score: Math.round((2500 * (theme.severity === 'critical' ? 5 : 3) * 0.8) / 3),
+      status: 'backlog',
+      horizon: 'next',
+      target_quarter: 'Q2 2026',
+      assigned_pm: authUser?.name || 'Product Team Lead',
+      tags: ['AI-Synthesized', theme.category]
+    };
+    setFeatures(prev => {
+      const updated = [newFeature, ...prev];
+      api.saveFeatures(updated);
+      return updated;
+    });
+    showToast(`Synthesized "${theme.title}" into Feature Backlog!`);
+    setCurrentTab('prioritization');
+  };
+
+  const handleGeneratePRDFromTheme = (theme: ThemeItem) => {
+    setActivePRDId('');
+    showToast(`Opening PRD Studio for "${theme.title}"...`);
+    setCurrentTab('prds');
+  };
+
   // Sync state to localStorage for session safety
   useEffect(() => {
     localStorage.setItem('copilot_feedbacks_live_v1', JSON.stringify(feedbacks));
   }, [feedbacks]);
 
   useEffect(() => {
-    localStorage.setItem('copilot_import_history_live_v1', JSON.stringify(importHistory));
+    localStorage.setItem('copilot_import_history_clean_v1', JSON.stringify(importHistory));
   }, [importHistory]);
 
   // Show Toast Helper
@@ -152,32 +228,154 @@ export function App() {
           message: data.message
         });
 
-        // Also fetch any existing records from backend
+        // Fetch real-time health for all 4 AI agents
+        try {
+          const agRes = await fetch('http://127.0.0.1:8000/api/v1/agents/health', { signal: AbortSignal.timeout(2000) });
+          if (agRes.ok) {
+            const agData = await agRes.json();
+            if (agData && agData.agents) {
+              setAgentStatuses({
+                agent_1_prd: agData.agents.agent_1_prd?.status === 'online' ? 'online' : 'offline',
+                agent_2_stories: agData.agents.agent_2_stories?.status === 'online' ? 'online' : 'offline',
+                agent_3_prioritization: agData.agents.agent_3_prioritization?.status === 'online' ? 'online' : 'offline',
+                agent_4_copilot: agData.agents.agent_4_copilot?.status === 'online' ? 'online' : 'offline'
+              });
+            }
+          } else {
+            setAgentStatuses({
+              agent_1_prd: 'offline',
+              agent_2_stories: 'offline',
+              agent_3_prioritization: 'offline',
+              agent_4_copilot: 'offline'
+            });
+          }
+        } catch {
+          setAgentStatuses({
+            agent_1_prd: 'offline',
+            agent_2_stories: 'offline',
+            agent_3_prioritization: 'offline',
+            agent_4_copilot: 'offline'
+          });
+        }
+
+        // Fetch real feedback records from backend
         try {
           const fbRes = await fetch('http://127.0.0.1:8000/api/v1/feedback?limit=100', { signal: AbortSignal.timeout(2000) });
           if (fbRes.ok) {
             const fbList = await fbRes.json();
-            if (Array.isArray(fbList) && fbList.length > 0) {
-              const mapped: FeedbackRecord[] = fbList.map((item: any) => ({
-                id: item.feedback_id || item.id,
-                feedbackText: item.feedback_text || item.cleaned_text || '',
-                cleanedText: item.cleaned_text,
-                source: item.source || 'CSV Import',
-                category: item.category || 'General',
-                status: 'Processed',
-                date: item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent',
-                product: item.customer_tier ? `${item.customer_tier} Tier` : 'Web App',
-                rating: item.rating || 4,
-                sentiment: item.sentiment ? (item.sentiment.charAt(0).toUpperCase() + item.sentiment.slice(1)) : 'Neutral'
-              }));
-              setFeedbacks(mapped);
+            if (Array.isArray(fbList)) {
+              if (fbList.length > 0) {
+                const mapped: FeedbackRecord[] = fbList.map((item: any) => ({
+                  id: item.feedback_id || item.id,
+                  feedbackText: item.feedback_text || item.cleaned_text || '',
+                  cleanedText: item.cleaned_text || item.feedback_text || '',
+                  source: item.source || 'Support Ticket',
+                  category: item.category || 'General Feedback',
+                  status: (item.status as any) || 'Processed',
+                  date: item.created_at ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Mar 1, 2026',
+                  product: item.customer_tier ? `${item.customer_tier} Tier` : 'Enterprise Tier',
+                  rating: item.rating || 3,
+                  sentiment: item.sentiment ? (item.sentiment.charAt(0).toUpperCase() + item.sentiment.slice(1).toLowerCase()) : 'Neutral',
+                  customerName: item.customer_name || 'Customer'
+                }));
+                setFeedbacks(prev => {
+                  const prevIds = new Set(prev.map(p => p.id));
+                  const newlyAdded = mapped.filter(m => !prevIds.has(m.id));
+                  if (prev.length > 0 && newlyAdded.length > 0) {
+                    newlyAdded.forEach(newItem => {
+                      const cust = newItem.customerName || 'Customer';
+                      addNotification({
+                        title: `New Request from ${cust}`,
+                        message: newItem.feedbackText || 'Customer submitted a new request ticket.',
+                        customerName: cust,
+                        customerTier: (newItem as any).customerTier || 'Enterprise',
+                        category: newItem.category,
+                        type: 'feedback_request',
+                        feedbackId: newItem.id
+                      });
+                    });
+                  }
+                  return mapped;
+                });
+              } else {
+                setFeedbacks([]);
+              }
             }
           }
         } catch {
-          // Keep current feedbacks
+          // Network error fetching feedback
         }
+
+        // Fetch real AI synthesized themes from backend
+        try {
+          const thmRes = await fetch('http://127.0.0.1:8000/api/v1/ai/themes?workspace_id=default_ws', { signal: AbortSignal.timeout(2000) });
+          if (thmRes.ok) {
+            const thmList = await thmRes.json();
+            if (Array.isArray(thmList)) {
+              if (thmList.length > 0) {
+                const mappedThemes: ThemeItem[] = thmList.map((t: any) => ({
+                  theme_id: t.theme_id || t.id || `thm-${Math.random().toString(36).slice(2, 6)}`,
+                  title: t.title,
+                  description: t.description,
+                  category: (t.category as any) || 'Feature Request',
+                  severity: (t.severity ? t.severity.toLowerCase() : 'medium') as any,
+                  feedback_count: t.feedback_count || (t.related_feedback_ids ? t.related_feedback_ids.length : 1),
+                  sentiment_ratio: {
+                    positive: t.sentiment_breakdown?.positive || 0,
+                    neutral: t.sentiment_breakdown?.neutral || 0,
+                    negative: t.sentiment_breakdown?.negative || 0
+                  },
+                  enterprise_count: t.affected_tiers?.filter((tier: string) => tier.toLowerCase().includes('enterprise')).length || 1,
+                  representative_feedback: t.sample_feedback_ids || t.sample_quotes || [],
+                  status: 'unreviewed',
+                  suggested_action: t.suggested_action || '',
+                  created_at: t.created_at || new Date().toISOString()
+                }));
+                setThemes(mappedThemes);
+              } else {
+                setThemes([]);
+              }
+            }
+          }
+        } catch {
+          // Network error fetching themes
+        }
+
+        // Fetch real PRDs from backend
+        try {
+          const prdRes = await fetch('http://127.0.0.1:8000/api/v1/agents/prd?workspace_id=default_ws', { signal: AbortSignal.timeout(2000) });
+          if (prdRes.ok) {
+            const prdList = await prdRes.json();
+            if (Array.isArray(prdList)) {
+              setPrds(prdList);
+            }
+          }
+        } catch { }
+
+        // Fetch real prioritized features from backend
+        try {
+          const featRes = await fetch('http://127.0.0.1:8000/api/v1/agents/features?workspace_id=default_ws', { signal: AbortSignal.timeout(2000) });
+          if (featRes.ok) {
+            const featList = await featRes.json();
+            if (Array.isArray(featList)) {
+              setFeatures(featList);
+            }
+          }
+        } catch { }
+
       } else {
         setIsBackendConnected(false);
+        setAgentStatuses({
+          agent_1_prd: 'offline',
+          agent_2_stories: 'offline',
+          agent_3_prioritization: 'offline',
+          agent_4_copilot: 'offline'
+        });
+        setFeedbacks([]);
+        setThemes([]);
+        setFeatures([]);
+        setPrds([]);
+        setNotifications([]);
         setDbStatus({
           storage_mode: 'offline',
           message: 'Backend server is unreachable.'
@@ -185,12 +383,23 @@ export function App() {
       }
     } catch {
       setIsBackendConnected(false);
+      setAgentStatuses({
+        agent_1_prd: 'offline',
+        agent_2_stories: 'offline',
+        agent_3_prioritization: 'offline',
+        agent_4_copilot: 'offline'
+      });
+      setFeedbacks([]);
+      setThemes([]);
+      setFeatures([]);
+      setPrds([]);
+      setNotifications([]);
       setDbStatus({
         storage_mode: 'offline',
         message: 'FastAPI backend is offline (check port 8000).'
       });
     }
-  }, []);
+  }, [addNotification]);
 
   useEffect(() => {
     checkStatusAndFetchData();
@@ -198,7 +407,7 @@ export function App() {
     return () => clearInterval(interval);
   }, [checkStatusAndFetchData]);
 
-  // Synchronize Theme, Accent Palette, and Density with Document Root
+  // Synchronize Theme and Density with Document Root
   useEffect(() => {
     const root = document.documentElement;
     if (userProfile.theme === 'system') {
@@ -208,10 +417,6 @@ export function App() {
       root.setAttribute('data-theme', userProfile.theme);
     }
 
-    if (userProfile.accentColor) {
-      root.style.setProperty('--accent-primary', userProfile.accentColor);
-    }
-
     root.setAttribute('data-density', userProfile.compactDensity ? 'compact' : 'normal');
   }, [userProfile]);
 
@@ -219,14 +424,40 @@ export function App() {
   const handleSaveProfile = (updated: UserProfile) => {
     setUserProfile(updated);
     localStorage.setItem('copilot_user_profile_v1', JSON.stringify(updated));
+    if (authUser) {
+      const parts = updated.name.trim().split(/\s+/);
+      const initials = parts.map(p => p[0]).slice(0, 2).join('').toUpperCase() || authUser.avatarInitials;
+      const newAuth: AuthUser = {
+        ...authUser,
+        name: updated.name,
+        company: updated.organization,
+        avatarInitials: initials,
+        avatarColor: updated.avatarColor || authUser.avatarColor
+      };
+      setAuthUser(newAuth);
+      localStorage.setItem('copilot_auth_session', JSON.stringify(newAuth));
+    }
     showToast('Preferences & Profile saved successfully!');
   };
+
+  // Quick 1-Click Dark / Light Mode Toggle
+  const toggleTheme = useCallback(() => {
+    setUserProfile(prev => {
+      const isCurrentlyDark = 
+        prev.theme === 'dark' || 
+        (prev.theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const nextTheme: 'light' | 'dark' = isCurrentlyDark ? 'light' : 'dark';
+      const updated = { ...prev, theme: nextTheme };
+      try {
+        localStorage.setItem('copilot_user_profile_v1', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, []);
 
   // Handle Login Authentication
   const handleLogin = (user: AuthUser) => {
     setAuthUser(user);
-    const targetMode = user.role === 'user' ? 'user' : 'admin';
-    setWorkspaceMode(targetMode);
     localStorage.setItem('copilot_auth_session', JSON.stringify(user));
 
     setUserProfile(prev => ({
@@ -238,7 +469,7 @@ export function App() {
       organization: user.company || prev.organization
     }));
 
-    showToast(`Welcome, ${user.name}! Accessing ${targetMode === 'admin' ? 'PM Admin Copilot' : 'Customer Feedback Portal'}.`);
+    showToast(`Welcome, ${user.name}! Accessing ${user.role === 'admin' ? 'PM Admin Copilot' : 'Customer Feedback Portal'}.`);
   };
 
   // Handle Logout Authentication
@@ -252,10 +483,10 @@ export function App() {
 
   // Start CSV Validation flow from Screen 2
   const handleStartValidation = (
-    fileName: string, 
-    rows: CSVRowPreview[], 
-    validCount: number, 
-    invalidCount: number, 
+    fileName: string,
+    rows: CSVRowPreview[],
+    validCount: number,
+    invalidCount: number,
     duplicateCount: number
   ) => {
     setPreviewState({
@@ -269,7 +500,7 @@ export function App() {
   };
 
   // Confirm Import from Screen 3
-  const handleConfirmImport = (selectedRows: CSVRowPreview[]) => {
+  const handleConfirmImport = async (selectedRows: CSVRowPreview[]) => {
     if (selectedRows.length === 0) return;
 
     const newFeedbackItems: FeedbackRecord[] = selectedRows
@@ -287,7 +518,7 @@ export function App() {
         sentiment: 'Positive'
       }));
 
-    // Update feedbacks collection
+    // Update feedbacks collection locally
     setFeedbacks(prev => [...newFeedbackItems, ...prev]);
 
     // Add entry to Import History
@@ -303,14 +534,99 @@ export function App() {
 
     setImportHistory(prev => [newHistoryEntry, ...prev]);
 
+    // Persist to MongoDB Atlas
+    for (const item of newFeedbackItems) {
+      try {
+        await fetch('http://127.0.0.1:8000/api/v1/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            feedback_id: item.id,
+            workspace_id: 'default_ws',
+            customer_name: 'CSV Customer',
+            customer_tier: 'Enterprise',
+            source: item.source,
+            rating: item.rating,
+            feedback_text: item.feedbackText,
+            category: item.category,
+            sentiment: item.sentiment?.toLowerCase() || 'positive',
+            timestamp: new Date().toISOString()
+          })
+        });
+      } catch {
+        // Continue
+      }
+    }
+    checkStatusAndFetchData();
+
+    // Add notification for bulk request ingestion
+    addNotification({
+      title: `Bulk Request Import: ${newFeedbackItems.length} records`,
+      message: `Successfully ingested and categorized ${newFeedbackItems.length} customer request tickets into the workspace.`,
+      category: 'Bulk CSV',
+      type: 'feedback_request'
+    });
+
     showToast(`Successfully imported & categorized ${newFeedbackItems.length} customer feedback records!`);
     setCurrentTab('feedback');
   };
 
-  // Add Manual Feedback from Screen 2
-  const handleAddManualFeedback = (item: FeedbackRecord) => {
+  // Add Manual / User Portal Feedback
+  const handleAddManualFeedback = async (item: FeedbackRecord) => {
     setFeedbacks(prev => [item, ...prev]);
-    showToast('Feedback record saved and categorized into workspace!');
+
+    // Create live notification for incoming user request
+    const customer = item.customerName || authUser?.name || 'Customer User';
+    const tier = (item as any).customerTier || authUser?.tier || 'Enterprise';
+    addNotification({
+      title: `New Request from ${customer}`,
+      message: item.feedbackText || 'Customer submitted a new request ticket.',
+      customerName: customer,
+      customerTier: tier,
+      category: item.category,
+      type: 'feedback_request',
+      feedbackId: item.id
+    });
+
+    // Persist to MongoDB Atlas backend
+    try {
+      await fetch('http://127.0.0.1:8000/api/v1/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feedback_id: item.id,
+          workspace_id: 'default_ws',
+          customer_name: item.customerName || (authUser?.name || 'Customer User'),
+          customer_tier: authUser?.tier || 'Pro',
+          source: item.source || 'User Portal',
+          rating: item.rating || 4,
+          feedback_text: item.feedbackText,
+          category: item.category,
+          sentiment: item.sentiment?.toLowerCase() || 'positive',
+          timestamp: new Date().toISOString()
+        })
+      });
+      checkStatusAndFetchData();
+    } catch {
+      // Local copy saved
+    }
+  };
+
+  // Handle Feedback Status Update
+  const handleUpdateFeedbackStatus = async (id: string, newStatus: FeedbackRecord['status']) => {
+    setFeedbacks(prev => prev.map(f => f.id === id ? { ...f, status: newStatus } : f));
+    showToast(`Feedback [${id}] status updated to '${newStatus}'!`);
+
+    // Persist to MongoDB Atlas backend
+    try {
+      await fetch(`http://127.0.0.1:8000/api/v1/feedback/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus, workspace_id: 'default_ws' })
+      });
+    } catch {
+      // Local copy updated
+    }
   };
 
   // Clear All Data (Purge both frontend and backend)
@@ -326,6 +642,7 @@ export function App() {
     });
     localStorage.removeItem('copilot_feedbacks_live_v1');
     localStorage.removeItem('copilot_import_history_live_v1');
+    localStorage.removeItem('copilot_import_history_clean_v1');
 
     try {
       await fetch('http://127.0.0.1:8000/api/v1/feedback/clear-all', { method: 'POST' });
@@ -339,27 +656,53 @@ export function App() {
 
   // 1. Unauthenticated Gateway -> Render Login Page
   if (!authUser) {
-    return <LoginPage onLogin={handleLogin} />;
-  }
-
-  // 2. Customer / End-User Feedback Portal View
-  if (workspaceMode === 'user') {
     return (
-      <UserPortalPage
-        currentUser={authUser}
-        onLogout={handleLogout}
-        onSwitchToAdmin={() => setWorkspaceMode('admin')}
-        onSubmitFeedback={handleAddManualFeedback}
-        allFeedbacks={feedbacks}
+      <LoginPage 
+        onLogin={handleLogin} 
+        currentTheme={userProfile.theme} 
+        onToggleTheme={toggleTheme} 
       />
     );
   }
 
-  // 3. Product Manager Admin Copilot Workspace
+  // 2. Customer Portal View (Strictly for role === 'user')
+  if (authUser.role === 'user') {
+    return (
+      <>
+        <UserPortalPage
+          currentUser={authUser}
+          onLogout={handleLogout}
+          onSubmitFeedback={handleAddManualFeedback}
+          allFeedbacks={feedbacks}
+          notifications={notifications}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onClearNotifications={handleClearNotifications}
+          currentTheme={userProfile.theme}
+          onToggleTheme={toggleTheme}
+          onOpenSettings={() => {
+            setSettingsTab('profile');
+            setIsSettingsOpen(true);
+          }}
+        />
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          userProfile={userProfile}
+          onSaveProfile={handleSaveProfile}
+          onPurgeRecords={handleClearAllData}
+          initialTab={settingsTab}
+          userRole="user"
+        />
+      </>
+    );
+  }
+
+  // 3. Product Manager Admin Copilot Workspace (Strictly for role === 'admin')
   return (
-    <div className="app-container" style={{ display: 'flex', minHeight: '100vh', width: '100%', background: 'var(--bg-app, #f8fafc)' }}>
+    <div className="app-container" style={{ display: 'flex', minHeight: '100vh', width: '100%', background: 'var(--bg-app, #F7F2E7)' }}>
       {/* ── Dark Navy Sidebar (Left) ── */}
-      <Sidebar 
+      <Sidebar
         currentTab={currentTab}
         setCurrentTab={(tab) => {
           setCurrentTab(tab);
@@ -372,12 +715,13 @@ export function App() {
           setIsSettingsOpen(true);
         }}
         onLogout={handleLogout}
+        onOpenCopilot={() => setIsCopilotOpen(true)}
       />
 
-      {/* ── Main Content Area (Header + 5 Screens) ── */}
+      {/* ── Main Content Area (Header + All Screens) ── */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100vh', overflowY: 'auto' }}>
         {/* Top Crisp White Header */}
-        <Header 
+        <Header
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           onSearchSubmit={() => {
@@ -393,22 +737,34 @@ export function App() {
             setIsSettingsOpen(true);
           }}
           userProfile={userProfile}
-          onSwitchToUserPortal={() => setWorkspaceMode('user')}
+          onOpenCopilot={() => setIsCopilotOpen(true)}
+          notifications={notifications}
+          onMarkNotificationRead={handleMarkNotificationRead}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onClearNotifications={handleClearNotifications}
+          currentTheme={userProfile.theme}
+          onToggleTheme={toggleTheme}
+          onNavigateToFeedback={(feedbackId) => {
+            if (feedbackId) {
+              setSearchQuery(feedbackId);
+            }
+            setCurrentTab('feedback');
+          }}
         />
 
 
 
         {/* Global Toast Notification */}
         {toastMessage && (
-          <div style={{ 
-            position: 'fixed', 
-            top: '76px', 
-            right: '32px', 
-            zIndex: 90, 
-            background: '#0f172a', 
-            color: '#ffffff', 
-            padding: '12px 20px', 
-            borderRadius: '8px', 
+          <div style={{
+            position: 'fixed',
+            top: '76px',
+            right: '32px',
+            zIndex: 90,
+            background: '#0f172a',
+            color: '#ffffff',
+            padding: '12px 20px',
+            borderRadius: '8px',
             boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
             fontSize: '0.86rem',
             display: 'flex',
@@ -421,19 +777,22 @@ export function App() {
           </div>
         )}
 
-        {/* ── Page Views (5 Screens) ── */}
+        {/* ── Page Views (Workspace Screens) ── */}
         <main className="clean-content-area">
           {/* Screen 1: Dashboard Overview */}
           {currentTab === 'dashboard' && (
-            <DashboardOverviewPage 
+            <DashboardOverviewPage
               feedbacks={feedbacks}
               onNavigate={(tab) => setCurrentTab(tab)}
+              isBackendConnected={isBackendConnected}
+              onRetryConnection={checkStatusAndFetchData}
+              agentStatuses={agentStatuses}
             />
           )}
 
-          {/* Screen 2: Customer Feedback Import */}
+          {/* Screen 2: Customer Feedback Ingest */}
           {currentTab === 'import' && (
-            <ImportFeedbackPage 
+            <ImportFeedbackPage
               importHistory={importHistory}
               onStartValidation={handleStartValidation}
               onAddManualFeedback={handleAddManualFeedback}
@@ -442,7 +801,7 @@ export function App() {
 
           {/* Screen 3: CSV Preview & Validation */}
           {currentTab === 'preview' && (
-            <CSVPreviewValidationPage 
+            <CSVPreviewValidationPage
               fileName={previewState.fileName}
               rows={previewState.rows}
               validCount={previewState.validCount}
@@ -455,29 +814,85 @@ export function App() {
 
           {/* Screen 4: Processed Feedback & Categorization (Feedback / Analysis) */}
           {(currentTab === 'feedback' || currentTab === 'analysis') && (
-            <FeedbackAnalysisPage 
+            <FeedbackAnalysisPage
               feedbacks={feedbacks}
               searchQuery={searchQuery}
+              onUpdateStatus={handleUpdateFeedbackStatus}
             />
           )}
 
-          {/* Screen 5: System Architecture & Requirements */}
+          {/* Screen 5: AI Themes & Clustering (Module 4) */}
+          {currentTab === 'themes' && (
+            <ThemesPage
+              themes={themes}
+              setThemes={setThemes}
+              onSynthesizeToFeature={handleSynthesizeToFeature}
+              onGeneratePRDFromTheme={handleGeneratePRDFromTheme}
+            />
+          )}
+
+          {/* Screen 6: Feature Prioritization & RICE Matrix (Modules 5 & 6) */}
+          {currentTab === 'prioritization' && (
+            <PrioritizationPage
+              features={features}
+              setFeatures={setFeatures}
+              onNavigateToPRD={(featureId) => {
+                setActivePRDId(featureId);
+                setCurrentTab('prds');
+              }}
+              themes={themes}
+              feedbacks={feedbacks}
+            />
+          )}
+
+          {/* Screen 7: PRD Studio & Agile User Stories (Module 7) */}
+          {currentTab === 'prds' && (
+            <PRDStudioPage
+              prds={prds}
+              setPrds={setPrds}
+              activePRDId={activePRDId}
+            />
+          )}
+
+          {/* Screen 8: Strategic Roadmap Planning (Module 8) */}
+          {currentTab === 'roadmap' && (
+            <RoadmapPage
+              features={features}
+              setFeatures={setFeatures}
+              onNavigateToPRD={(featureId) => {
+                setActivePRDId(featureId);
+                setCurrentTab('prds');
+              }}
+            />
+          )}
+
+          {/* Screen 9: System Architecture & Requirements */}
           {currentTab === 'documentation' && (
-            <SystemArchitecturePage 
+            <SystemArchitecturePage
               isBackendConnected={isBackendConnected}
             />
           )}
         </main>
       </div>
 
+      {/* ── Conversational Product Copilot Drawer (Module 9) ── */}
+      <CopilotDrawer
+        isOpen={isCopilotOpen}
+        onClose={() => setIsCopilotOpen(false)}
+        feedbacks={feedbacks as any}
+        isBackendConnected={isBackendConnected}
+      />
+
       {/* ── Modern Settings Modal (Profile Customization, Theme & Workspace) ── */}
-      <SettingsModal 
+      <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         userProfile={userProfile}
         onSaveProfile={handleSaveProfile}
         onPurgeRecords={handleClearAllData}
+        onNavigateToTab={(tab) => setCurrentTab(tab)}
         initialTab={settingsTab}
+        userRole={authUser?.role || 'admin'}
       />
 
 

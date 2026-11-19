@@ -2,20 +2,22 @@ import React, { useState, useMemo } from 'react';
 import { 
   Search, 
   Filter, 
-  Check, 
   Download, 
-  X 
+  X,
+  Eye
 } from 'lucide-react';
 import { FeedbackRecord } from '../utils/copilotData';
 
 interface FeedbackAnalysisPageProps {
   feedbacks: FeedbackRecord[];
   searchQuery?: string;
+  onUpdateStatus?: (id: string, newStatus: FeedbackRecord['status']) => void;
 }
 
 export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
   feedbacks,
-  searchQuery: initialSearchQuery = ''
+  searchQuery: initialSearchQuery = '',
+  onUpdateStatus
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSource, setSelectedSource] = useState<string>('all');
@@ -54,35 +56,44 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
 
   // Source badge helper
   const renderSourceBadge = (source: string) => {
-    switch (source) {
-      case 'Support Ticket':
-        return <span className="badge-pill badge-source-support">Support Ticket</span>;
-      case 'Feature Request':
-        return <span className="badge-pill badge-source-feature">Feature Request</span>;
-      case 'Review':
-        return <span className="badge-pill badge-source-review">Review</span>;
-      default:
-        return <span className="badge-pill badge-source-general">General</span>;
-    }
+    return (
+      <span style={{
+        fontSize: '0.74rem',
+        fontWeight: 800,
+        padding: '2px 8px',
+        borderRadius: '4px',
+        border: '1.5px solid var(--border-color, #121212)',
+        background: 'var(--bg-surface, #f1f5f9)',
+        color: 'var(--text-main, #121212)'
+      }}>
+        {source}
+      </span>
+    );
   };
 
   // Category badge helper
   const renderCategoryBadge = (category: string) => {
     switch (category) {
       case 'Bug / Technical':
-        return <span className="badge-pill badge-cat-bug">Bug / Technical</span>;
-      case 'Feature Request':
-        return <span className="badge-pill badge-cat-feature">Feature Request</span>;
-      case 'Usability / UI':
-        return <span className="badge-pill badge-cat-ui">Usability / UI</span>;
       case 'Performance':
-        return <span className="badge-pill badge-cat-perf">Performance</span>;
-      case 'Pricing / Billing':
-        return <span className="badge-pill badge-cat-pricing">Pricing / Billing</span>;
-      case 'Customer Support':
-        return <span className="badge-pill badge-cat-support">Customer Support</span>;
+        return <span className="retro-sticker-orange" style={{ fontSize: '0.72rem', padding: '2px 8px' }}>{category}</span>;
+      case 'Feature Request':
+      case 'AI Features':
+        return <span className="retro-sticker-yellow" style={{ fontSize: '0.72rem', padding: '2px 8px' }}>{category}</span>;
       default:
-        return <span className="badge-pill badge-cat-general">General Feedback</span>;
+        return (
+          <span style={{
+            fontSize: '0.74rem',
+            fontWeight: 800,
+            padding: '2px 8px',
+            borderRadius: '4px',
+            border: '1.5px solid var(--border-color, #121212)',
+            background: 'var(--bg-surface, #f1f5f9)',
+            color: 'var(--text-main, #121212)'
+          }}>
+            {category}
+          </span>
+        );
     }
   };
 
@@ -99,56 +110,106 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(filteredFeedbacks, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `feedback_analysis_export_${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchor.setAttribute("download", `feedback_backlog_${new Date().toISOString().split('T')[0]}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── Page Header ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1400px', margin: '0 auto' }}>
+      
+      {/* ── 1. TOP NEO-BRUTALIST COCKPIT BANNER ── */}
+      <div style={{
+        background: 'var(--bg-card, #ffffff)',
+        border: '2.5px solid var(--border-color, #121212)',
+        borderRadius: '14px',
+        padding: '24px 28px',
+        boxShadow: '4px 4px 0px var(--border-color, #121212)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '20px'
+      }}>
         <div>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-            Feedback Analysis
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
+            <span className="retro-sticker-orange" style={{ transform: 'rotate(-1deg)' }}>
+              FEEDBACK TRIAGE & SENTIMENT ENGINE
+            </span>
+            <span className="retro-sticker-yellow" style={{ transform: 'rotate(1deg)' }}>
+              MONGODB ATLAS PERSISTENCE
+            </span>
+          </div>
+
+          <h1 className="font-bebas" style={{
+            fontSize: 'clamp(2.2rem, 3.8vw, 3.2rem)',
+            letterSpacing: '0.04em',
+            color: 'var(--text-main, #121212)',
+            margin: '4px 0 0',
+            lineHeight: 1
+          }}>
+            CUSTOMER FEEDBACK BACKLOG & TRIAGE
           </h1>
-          <p style={{ fontSize: '0.88rem', color: '#64748b', margin: '4px 0 0' }}>
-            View processed feedback with cleaning, categorization and status.
+
+          <p style={{ fontSize: '0.94rem', color: 'var(--text-secondary, #475569)', margin: '6px 0 0', maxWidth: '740px', lineHeight: 1.5 }}>
+            View processed customer tickets with automated text normalization, sentiment classification, urgency coefficients, and lifecycle triage status.
           </p>
         </div>
 
-        <button className="btn-secondary-white" onClick={handleExportFiltered}>
-          <Download size={14} />
-          <span>Export ({filteredFeedbacks.length})</span>
-        </button>
+        {/* Action Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button 
+            type="button"
+            className="retro-btn-brutalist" 
+            onClick={handleExportFiltered}
+            style={{
+              padding: '10px 20px',
+              fontSize: '1.05rem',
+              backgroundColor: '#B8F065',
+              color: '#090d16',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}
+          >
+            <Download size={16} />
+            <span>EXPORT BACKLOG ({filteredFeedbacks.length})</span>
+          </button>
+        </div>
       </div>
 
-      {/* ── Filters & Search Row ── */}
-      <div className="ref-card" style={{ padding: '14px 20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      {/* ── 2. FILTERS & SEARCH BAR (NEO-BRUTALIST CARD) ── */}
+      <div className="ref-card" style={{ padding: '18px 22px', background: 'var(--bg-card, #ffffff)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          
           {/* Category Dropdown */}
           <select 
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
             style={{ 
-              background: '#ffffff', 
-              border: '1px solid #cbd5e1', 
-              borderRadius: '8px', 
-              padding: '8px 12px', 
-              fontSize: '0.84rem', 
-              color: '#334155',
+              background: 'var(--bg-surface, #f8fafc)', 
+              border: '2px solid var(--border-color, #121212)', 
+              borderRadius: '6px', 
+              boxShadow: '2px 2px 0px var(--border-color, #121212)',
+              padding: '9px 14px', 
+              fontSize: '0.86rem', 
+              fontWeight: 700,
+              color: 'var(--text-main, #121212)',
               cursor: 'pointer',
-              outline: 'none'
+              outline: 'none',
+              fontFamily: 'inherit'
             }}
           >
             <option value="all">All Categories</option>
             <option value="Bug / Technical">Bug / Technical</option>
             <option value="Feature Request">Feature Request</option>
             <option value="Usability / UI">Usability / UI</option>
-            <option value="Performance">Performance</option>
+            <option value="Performance">Performance & Speed</option>
             <option value="Pricing / Billing">Pricing / Billing</option>
             <option value="Customer Support">Customer Support</option>
+            <option value="AI Features">AI Features & Agents</option>
             <option value="General Feedback">General Feedback</option>
           </select>
 
@@ -157,20 +218,25 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
             value={selectedSource}
             onChange={e => setSelectedSource(e.target.value)}
             style={{ 
-              background: '#ffffff', 
-              border: '1px solid #cbd5e1', 
-              borderRadius: '8px', 
-              padding: '8px 12px', 
-              fontSize: '0.84rem', 
-              color: '#334155',
+              background: 'var(--bg-surface, #f8fafc)', 
+              border: '2px solid var(--border-color, #121212)', 
+              borderRadius: '6px', 
+              boxShadow: '2px 2px 0px var(--border-color, #121212)',
+              padding: '9px 14px', 
+              fontSize: '0.86rem', 
+              fontWeight: 700,
+              color: 'var(--text-main, #121212)',
               cursor: 'pointer',
-              outline: 'none'
+              outline: 'none',
+              fontFamily: 'inherit'
             }}
           >
             <option value="all">All Sources</option>
             <option value="Support Ticket">Support Ticket</option>
+            <option value="User Portal">User Portal</option>
             <option value="Feature Request">Feature Request</option>
             <option value="Review">Review</option>
+            <option value="Slack">Slack & Teams</option>
             <option value="General">General</option>
           </select>
 
@@ -179,105 +245,176 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
             value={selectedStatus}
             onChange={e => setSelectedStatus(e.target.value)}
             style={{ 
-              background: '#ffffff', 
-              border: '1px solid #cbd5e1', 
-              borderRadius: '8px', 
-              padding: '8px 12px', 
-              fontSize: '0.84rem', 
-              color: '#334155',
+              background: 'var(--bg-surface, #f8fafc)', 
+              border: '2px solid var(--border-color, #121212)', 
+              borderRadius: '6px', 
+              boxShadow: '2px 2px 0px var(--border-color, #121212)',
+              padding: '9px 14px', 
+              fontSize: '0.86rem', 
+              fontWeight: 700,
+              color: 'var(--text-main, #121212)',
               cursor: 'pointer',
-              outline: 'none'
+              outline: 'none',
+              fontFamily: 'inherit'
             }}
           >
-            <option value="all">All Status</option>
+            <option value="all">All Statuses</option>
             <option value="Processed">Processed</option>
+            <option value="In Review">In Review</option>
+            <option value="Planned">Planned</option>
+            <option value="Resolved">Resolved</option>
             <option value="Pending">Pending</option>
             <option value="Invalid">Invalid</option>
           </select>
 
-          {/* Search Input */}
+          {/* Search Box */}
           <div style={{ 
             flex: 1, 
             minWidth: '220px', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '8px', 
-            background: '#f8fafc', 
-            border: '1px solid #cbd5e1', 
-            borderRadius: '8px', 
-            padding: '7px 12px' 
+            position: 'relative' 
           }}>
-            <Search size={15} color="#64748b" />
             <input 
-              type="text" 
-              placeholder="Search feedback..."
+              type="text"
+              placeholder="Search feedback statement, ID, or keywords..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '0.84rem', width: '100%', color: '#0f172a' }}
+              style={{
+                width: '100%',
+                padding: '9px 14px 9px 38px',
+                borderRadius: '6px',
+                border: '2px solid var(--border-color, #121212)',
+                boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                fontSize: '0.86rem',
+                background: 'var(--bg-surface, #f8fafc)',
+                color: 'var(--text-main, #121212)',
+                outline: 'none',
+                fontFamily: 'inherit'
+              }}
             />
-            {searchTerm && (
-              <button onClick={() => setSearchTerm('')} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0 }}>
-                <X size={14} />
-              </button>
-            )}
+            <Search size={16} color="var(--text-muted, #64748b)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
           </div>
 
-          {/* Filter Reset Button */}
+          {/* Reset Filters */}
           <button 
-            className="btn-secondary-white" 
+            type="button"
+            className="retro-btn-brutalist" 
             onClick={handleResetFilters}
             title="Reset Filters"
-            style={{ padding: '8px 12px' }}
+            style={{ padding: '8px 14px', fontSize: '0.9rem', backgroundColor: 'var(--bg-surface, #f8fafc)', color: 'var(--text-main, #121212)' }}
           >
             <Filter size={15} />
+            <span>RESET</span>
           </button>
         </div>
       </div>
 
-      {/* ── Processed Feedback Table ── */}
-      <div className="ref-card" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="ref-table-container" style={{ border: 'none' }}>
-          <table className="ref-table">
+      {/* ── 3. PROCESSED FEEDBACK TABLE (NEO-BRUTALIST HIGH-CONTRAST) ── */}
+      <div className="ref-card" style={{ padding: 0, overflow: 'hidden', background: 'var(--bg-card, #ffffff)' }}>
+        <div style={{
+          overflowX: 'auto',
+          border: '2.5px solid var(--border-color, #121212)',
+          borderRadius: '10px',
+          boxShadow: '4px 4px 0px var(--border-color, #121212)',
+          background: 'var(--bg-card, #ffffff)'
+        }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr>
-                <th style={{ width: '28%' }}>Feedback Text</th>
-                <th style={{ width: '28%' }}>Cleaned Text</th>
-                <th style={{ width: '130px' }}>Source</th>
-                <th style={{ width: '140px' }}>Category</th>
-                <th style={{ width: '110px' }}>Status</th>
-                <th style={{ width: '90px' }}>Date</th>
+              <tr style={{ background: '#0b0f19', color: '#ffffff' }}>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em', width: '100px' }}>ID</th>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em' }}>RAW CUSTOMER FEEDBACK</th>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em', width: '130px' }}>SOURCE</th>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em', width: '160px' }}>CATEGORY</th>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em', width: '140px' }}>STATUS</th>
+                <th className="font-bebas" style={{ padding: '14px 18px', fontSize: '1.1rem', letterSpacing: '0.05em', width: '100px' }}>ACTIONS</th>
               </tr>
             </thead>
             <tbody>
               {filteredFeedbacks.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
-                    No feedback items match the selected filters.
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted, #94a3b8)' }}>
+                    <div className="font-bebas" style={{ fontSize: '1.6rem', color: 'var(--text-main, #121212)' }}>NO FEEDBACK MATCHES YOUR FILTERS</div>
+                    <p style={{ margin: '8px 0 0', fontSize: '0.9rem' }}>Try clearing your category, source, or search keyword filters.</p>
                   </td>
                 </tr>
               ) : (
-                filteredFeedbacks.map(item => (
+                filteredFeedbacks.map((item, idx) => (
                   <tr 
                     key={item.id} 
                     onClick={() => setSelectedDetailItem(item)}
-                    style={{ cursor: 'pointer' }}
+                    style={{ 
+                      cursor: 'pointer',
+                      borderBottom: '1.5px solid var(--border-color, #121212)',
+                      background: idx % 2 === 0 ? 'var(--bg-card, #ffffff)' : 'var(--bg-surface, #f8fafc)',
+                      transition: 'background 0.15s ease'
+                    }}
                   >
-                    <td style={{ color: '#0f172a', fontWeight: 500, lineHeight: 1.45 }}>
-                      {item.feedbackText}
+                    <td style={{ padding: '14px 18px', fontFamily: 'monospace', fontWeight: 800, color: '#f97316' }}>
+                      {item.id}
                     </td>
-                    <td style={{ color: '#475569', fontSize: '0.82rem', lineHeight: 1.45 }}>
-                      {item.cleanedText}
+
+                    <td style={{ padding: '14px 18px', color: 'var(--text-main, #0f172a)', fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.45, maxWidth: '440px' }}>
+                      "{item.feedbackText}"
                     </td>
-                    <td>{renderSourceBadge(item.source)}</td>
-                    <td>{renderCategoryBadge(item.category)}</td>
-                    <td>
-                      <span className="badge-pill badge-status-processed">
-                        <Check size={12} />
-                        <span>{item.status}</span>
-                      </span>
+
+                    <td style={{ padding: '14px 18px' }}>
+                      {renderSourceBadge(item.source)}
                     </td>
-                    <td style={{ color: '#64748b', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                      {item.date}
+
+                    <td style={{ padding: '14px 18px' }}>
+                      {renderCategoryBadge(item.category)}
+                    </td>
+
+                    <td style={{ padding: '14px 18px' }} onClick={e => e.stopPropagation()}>
+                      <select
+                        value={item.status || 'Processed'}
+                        onChange={(e) => {
+                          const newStatus = e.target.value as FeedbackRecord['status'];
+                          if (onUpdateStatus) {
+                            onUpdateStatus(item.id, newStatus);
+                          }
+                        }}
+                        style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          padding: '4px 10px',
+                          borderRadius: '4px',
+                          border: '1.5px solid var(--border-color, #121212)',
+                          boxShadow: '1.5px 1.5px 0px var(--border-color, #121212)',
+                          background: item.status === 'Resolved' || item.status === 'Processed' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                          color: item.status === 'Resolved' || item.status === 'Processed' ? '#10b981' : '#f59e0b',
+                          cursor: 'pointer',
+                          outline: 'none',
+                          fontFamily: 'inherit'
+                        }}
+                      >
+                        <option value="Processed">PROCESSED</option>
+                        <option value="In Review">IN REVIEW</option>
+                        <option value="Planned">PLANNED</option>
+                        <option value="Resolved">RESOLVED</option>
+                        <option value="Pending">PENDING</option>
+                        <option value="Invalid">INVALID</option>
+                      </select>
+                    </td>
+
+                    <td style={{ padding: '14px 18px' }}>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setSelectedDetailItem(item); }}
+                        style={{
+                          padding: '4px 8px',
+                          background: 'var(--bg-surface, #f8fafc)',
+                          border: '1.5px solid var(--border-color, #121212)',
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '1.5px 1.5px 0px var(--border-color, #121212)'
+                        }}
+                        title="Inspect Ticket Details"
+                      >
+                        <Eye size={14} color="var(--text-main, #121212)" />
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -287,76 +424,184 @@ export const FeedbackAnalysisPage: React.FC<FeedbackAnalysisPageProps> = ({
         </div>
       </div>
 
-      {/* ── Slide-out Detail Inspection Modal ── */}
+      {/* ── 4. SLIDE-OUT DETAIL INSPECTION MODAL (NEO-BRUTALIST) ── */}
       {selectedDetailItem && (
-        <div className="modal-backdrop" onClick={() => setSelectedDetailItem(null)}>
-          <div className="ref-card" style={{ maxWidth: '600px', width: '100%', padding: '26px' }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
+        <div 
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100,
+            padding: '20px'
+          }}
+          onClick={() => setSelectedDetailItem(null)}
+        >
+          <div 
+            className="retro-card" 
+            style={{ 
+              maxWidth: '620px', 
+              width: '100%', 
+              padding: '28px', 
+              background: 'var(--bg-card, #ffffff)',
+              border: '2.5px solid var(--border-color, #121212)',
+              boxShadow: '6px 6px 0px var(--border-color, #121212)'
+            }} 
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', borderBottom: '2px solid var(--border-color, #121212)', paddingBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>{selectedDetailItem.id}</span>
+                <span className="font-bebas" style={{ fontSize: '1.4rem', letterSpacing: '0.04em', color: '#f97316' }}>
+                  {selectedDetailItem.id}
+                </span>
                 {renderSourceBadge(selectedDetailItem.source)}
                 {renderCategoryBadge(selectedDetailItem.category)}
               </div>
-              <button onClick={() => setSelectedDetailItem(null)} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-                <X size={18} />
+              <button 
+                type="button"
+                onClick={() => setSelectedDetailItem(null)} 
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={20} color="var(--text-main, #121212)" />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', fontSize: '0.88rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              
               {/* Raw vs Cleaned Side by Side */}
               <div>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Raw Input Text</span>
-                <div style={{ margin: '4px 0 0', color: '#0f172a', background: '#f8fafc', padding: '12px 14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  {selectedDetailItem.feedbackText}
-                </div>
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-secondary, #64748b)' }}>
+                  Raw Customer Input
+                </span>
+                <p style={{
+                  margin: '6px 0 0',
+                  padding: '12px 14px',
+                  borderRadius: '6px',
+                  border: '2px solid var(--border-color, #121212)',
+                  background: 'var(--bg-surface, #f8fafc)',
+                  boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                  fontSize: '0.92rem',
+                  fontWeight: 600,
+                  color: 'var(--text-main, #121212)',
+                  lineHeight: 1.45
+                }}>
+                  "{selectedDetailItem.feedbackText}"
+                </p>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Cleaned & Normalized Text</span>
-                <div style={{ margin: '4px 0 0', background: '#f0fdf4', padding: '12px 14px', borderRadius: '8px', border: '1px solid #bbf7d0', color: '#166534' }}>
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-secondary, #64748b)' }}>
+                  Cleaned & Normalized Statement
+                </span>
+                <p style={{
+                  margin: '6px 0 0',
+                  padding: '12px 14px',
+                  borderRadius: '6px',
+                  border: '2px solid var(--border-color, #121212)',
+                  background: 'var(--bg-surface, #f8fafc)',
+                  boxShadow: '2px 2px 0px var(--border-color, #121212)',
+                  fontSize: '0.92rem',
+                  color: 'var(--text-secondary, #475569)',
+                  lineHeight: 1.45
+                }}>
                   {selectedDetailItem.cleanedText}
-                </div>
+                </p>
               </div>
 
-              {/* Classification & Metadata Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', background: '#f8fafc', padding: '14px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              {/* Classification Grid */}
+              <div style={{ 
+                display: 'grid', 
+                gridTemplateColumns: 'repeat(3, 1fr)', 
+                gap: '12px', 
+                padding: '14px', 
+                borderRadius: '6px', 
+                border: '1.5px solid var(--border-color, #121212)', 
+                background: 'var(--bg-surface, #f8fafc)' 
+              }}>
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Assigned Category</div>
-                  <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>{selectedDetailItem.category}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>CATEGORY</div>
+                  <div style={{ fontWeight: 800, color: 'var(--text-main, #121212)', marginTop: '2px' }}>{selectedDetailItem.category}</div>
                 </div>
+
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Sentiment</div>
-                  <div style={{ fontWeight: 600, color: selectedDetailItem.sentiment === 'Positive' ? '#16a34a' : selectedDetailItem.sentiment === 'Negative' ? '#dc2626' : '#d97706', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>SENTIMENT</div>
+                  <div style={{ 
+                    fontWeight: 800, 
+                    color: selectedDetailItem.sentiment === 'Positive' ? '#10b981' : selectedDetailItem.sentiment === 'Negative' ? '#ef4444' : '#f59e0b', 
+                    marginTop: '2px' 
+                  }}>
                     {selectedDetailItem.sentiment}
                   </div>
                 </div>
+
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Rating</div>
-                  <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>{selectedDetailItem.rating ? `${selectedDetailItem.rating} / 5` : 'N/A'}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>RATING</div>
+                  <div style={{ fontWeight: 800, color: 'var(--text-main, #121212)', marginTop: '2px' }}>
+                    {selectedDetailItem.rating ? `${selectedDetailItem.rating} / 5` : 'N/A'}
+                  </div>
                 </div>
+
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Platform / Product</div>
-                  <div style={{ fontWeight: 500, color: '#334155', marginTop: '2px' }}>{selectedDetailItem.product}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>PRODUCT MODULE</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text-main, #121212)', marginTop: '2px' }}>{selectedDetailItem.product}</div>
                 </div>
+
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Ingestion Date</div>
-                  <div style={{ fontWeight: 500, color: '#334155', marginTop: '2px' }}>{selectedDetailItem.date}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>INGESTION DATE</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text-main, #121212)', marginTop: '2px' }}>{selectedDetailItem.date}</div>
                 </div>
+
                 <div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Submitter / Tier</div>
-                  <div style={{ fontWeight: 500, color: '#334155', marginTop: '2px' }}>{selectedDetailItem.customerName || 'Enterprise'}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted, #94a3b8)' }}>TRIAGE STATUS</div>
+                  <select
+                    value={selectedDetailItem.status || 'Processed'}
+                    onChange={(e) => {
+                      const newStatus = e.target.value as FeedbackRecord['status'];
+                      setSelectedDetailItem(prev => prev ? { ...prev, status: newStatus } : null);
+                      if (onUpdateStatus) {
+                        onUpdateStatus(selectedDetailItem.id, newStatus);
+                      }
+                    }}
+                    style={{
+                      marginTop: '4px',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      padding: '3px 6px',
+                      borderRadius: '4px',
+                      border: '1.5px solid var(--border-color, #121212)',
+                      background: 'var(--bg-card, #ffffff)',
+                      color: 'var(--text-main, #121212)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="Processed">Processed</option>
+                    <option value="In Review">In Review</option>
+                    <option value="Planned">Planned</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Invalid">Invalid</option>
+                  </select>
                 </div>
               </div>
+
             </div>
 
-            <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button className="btn-secondary-white" onClick={() => setSelectedDetailItem(null)}>
-                Close
+            <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                type="button"
+                className="retro-btn-brutalist" 
+                style={{ padding: '8px 20px', fontSize: '1rem', backgroundColor: 'var(--text-main, #121212)', color: 'var(--bg-card, #ffffff)' }}
+                onClick={() => setSelectedDetailItem(null)}
+              >
+                CLOSE
               </button>
             </div>
           </div>
         </div>
       )}
+
     </div>
   );
 };

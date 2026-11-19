@@ -1,276 +1,273 @@
-<p align="center">
-  <img src="assets/infosys-springboard-logo.png" alt="Infosys Springboard" width="320" />
-</p>
+# 🚀 AI Product Manager Copilot
+**Infosys Springboard Virtual Internship 7.0 — Team 2**
 
-<h1 align="center">AI Product Manager Copilot</h1>
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript%20%2B%20Vite-61DAFB.svg?style=flat&logo=react)](https://react.dev/)
+[![CrewAI](https://img.shields.io/badge/Multi--Agent-CrewAI-FF4B4B.svg?style=flat)](https://www.crewai.com/)
+[![GroqCloud](https://img.shields.io/badge/Inference-GroqCloud%20LLaMA--3-F55036.svg?style=flat)](https://groq.com/)
+[![MongoDB](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248.svg?style=flat&logo=mongodb)](https://www.mongodb.com/atlas)
+[![SMTP](https://img.shields.io/badge/Email-Resend%20SMTP%20TLS-000000.svg?style=flat)](https://resend.com/)
 
-<p align="center">
-  <strong>Infosys Springboard Team 2</strong>
-</p>
-
-<p align="center">
-  AI-powered customer feedback analysis, feature prioritization, requirements generation, and product roadmap planning.
-</p>
+An autonomous, multi-agent AI product management copilot designed to bridge the gap between customer feedback and engineering execution. The platform ingests multi-channel customer reviews, classifies sentiment, clusters recurring themes, mathematically prioritizes backlogs with explainable RICE scoring, generates 11-section PRDs with Gherkin BDD user stories, schedules strategic roadmap horizons, and provides a conversational copilot grounded in workspace data.
 
 ---
 
-## 📌 About the Project
+## 📸 Visual Product Walkthrough & Screenshots
 
-AI Product Manager Copilot is an AI-powered platform designed to help product teams understand customer feedback and turn it into actionable product decisions.
+Explore the end-to-end user experience across both the **Product Manager Admin Studio** and the **Customer Self-Service Portal**:
 
-The system analyzes customer reviews, support tickets, and feature requests to identify recurring pain points, prioritize improvements, generate Product Requirement Documents (PRDs), create user stories, and support roadmap planning.
+### 1. Enterprise Authentication & Security Gateway
+Secure entry with role-based routing (Admin vs Customer), Bcrypt salted password hashing, and live 6-digit email OTP verification via Resend SMTP.
 
-## 🎯 Project Objectives
+![Authentication Gateway](screenshorts/1.png)
 
-- Analyze customer feedback from multiple sources.
-- Identify recurring user pain points, themes, and trends.
-- Aggregate similar feature requests.
-- Prioritize features using configurable scoring and impact analysis.
-- Generate PRDs, user stories, and acceptance criteria.
-- Support product roadmap planning and reporting.
-- Provide a conversational assistant for product-related questions.
+* **Features**: Live backend health probe, strict RBAC isolation, 6-digit OTP verification with 30s resend cooldown, and responsive neo-brutalist UI.
 
-## ✨ Planned Features
+---
 
-- **Feedback ingestion:** Import customer feedback and support tickets.
-- **Feedback intelligence:** Classify feedback and extract common themes.
-- **Feature prioritization:** Rank feature requests using demand and impact signals.
-- **AI documentation:** Generate PRDs, user stories, and acceptance criteria.
-- **Roadmap planning:** Organize proposed features into development stages.
-- **Insights dashboard:** Present trends, summaries, and product insights.
-- **Conversational assistant:** Ask questions about collected feedback and analysis.
+### 2. Customer Voice & Feedback Portal (Self-Service)
+Allows enterprise and pro customers to submit feature requests, track ticket lifecycle, and explore how feedback informs product decisions.
 
-## 🧰 Technology Stack
+| Submit Customer Feedback | Ticket Lifecycle Tracker |
+|:---:|:---:|
+| ![Submit Idea](screenshorts/2.png) | ![My Tickets](screenshorts/3.png) |
+| *Category selection, module tagging, and star rating* | *Real-time 4-step pipeline execution tracker* |
 
-| Layer | Technology |
-|---|---|
-| Frontend | ReactJS + Vite + TypeScript |
-| Backend | Python FastAPI (Unified REST API & AI Orchestration) |
-| Database | MongoDB Atlas |
-| AI Framework | LangChain |
-| LLM Providers | Groq (Llama-3.3-70b), Google Gemini, OpenRouter |
+#### Customer Knowledge Base & FAQs
+Educational guide explaining automated sentiment extraction, mathematical RICE weighting, and customer tier multipliers.
 
-## 🏗️ Folder Structure
+![Knowledge Base](screenshorts/4.png)
+
+---
+
+### 3. Executive Product Dashboard & Triage Cockpit
+Central command center for Product Managers showing real-time agent fleet health, ingestion volume, and category gravity.
+
+![Executive Dashboard](screenshorts/5.png)
+
+* **Telemetry**: Live status of 4 CrewAI agents, zero-shot classification precision, multi-channel distribution (Customer Portal, Zendesk, G2, Slack), and recent ticket activity.
+
+---
+
+### 4. Multi-Channel Ingestion & Backlog Triage
+Ingest bulk feedback via CSV or manual entry with schema normalization, deduplication, and automated sentiment tagging.
+
+| Ingest Customer Feedback Tickets | Customer Feedback Backlog & Triage |
+|:---:|:---:|
+| ![Ingest Feedback](screenshorts/6.png) | ![Feedback Backlog](screenshorts/7.png) |
+| *Drag-and-drop CSV upload with schema validation* | *Master backlog with urgency coefficients and filtering* |
+
+---
+
+### 5. AI Theme Clustering & Mathematical Prioritization
+Transform raw tickets into high-signal problem clusters and rank features using objective mathematical formulas.
+
+| AI Theme Clustering & Problem Extraction | Mathematical RICE Prioritization Engine |
+|:---:|:---:|
+| ![Theme Clustering](screenshorts/8.png) | ![RICE Prioritization](screenshorts/9.png) |
+| *NLP semantic clusters with enterprise ARR risk weighting* | *Interactive RICE formula sliders and 2×2 Value vs Effort matrix* |
+
+---
+
+### 6. PRD Studio & Strategic Roadmap Horizons
+Convert top-priority clusters into comprehensive PRDs, Gherkin BDD user stories, and strategic Now / Next / Later roadmaps.
+
+| PRD Studio & Gherkin BDD Stories | Strategic Roadmap Horizons Planner |
+|:---:|:---:|
+| ![PRD Studio](screenshorts/10.png) | ![Roadmap Planner](screenshorts/11.png) |
+| *11-section PRDs with INVEST stories & Gherkin criteria* | *Now (Sprint), Next (Q2), and Later (H2) horizons* |
+
+---
+
+### 7. Grounded Conversational AI Product Copilot
+A slide-out assistant that answers product queries strictly grounded in authorized customer feedback tickets with exact ID citations (`[FB-3184]`).
+
+![AI Product Copilot Drawer](screenshorts/12.png)
+
+---
+
+## 🏛️ System Architecture
 
 ```text
-Infosys-Springboard-Team-2-AI-Product-Manager-Copilot/
+Infosys-Springboard-Team-2-AI-Product-Manager-Copilot-general/
 │
-├── README.md                          # Project documentation and setup guide
-├── CONTRIBUTING.md                    # Git workflow and team guidelines
-├── .gitignore                         # Git exclusion rules (secrets, venv, node_modules)
-├── .env.example                       # Template for environment configuration
+├── screenshorts/                    # Visual Product Screenshots (1.png - 12.png)
 │
-├── frontend/                          # React + Vite + TypeScript application
-│   ├── public/                        # Static assets (favicons, icons)
-│   ├── src/
-│   │   ├── assets/                    # Media and images
-│   │   ├── components/                # Reusable UI widgets
-│   │   ├── layouts/                   # Page shell layouts
-│   │   ├── pages/                     # Full-page views
-│   │   ├── features/                  # Module feature components
-│   │   ├── hooks/                     # Custom React hooks
-│   │   ├── services/                  # API client & backend service bridges
-│   │   ├── types/                     # Shared TypeScript interfaces
-│   │   ├── utils/                     # Helper functions
-│   │   ├── App.tsx                    # Main App component
-│   │   ├── main.tsx                   # Frontend entry point
-│   │   └── index.css                  # Design tokens & styling
-│   ├── package.json                   # Frontend dependencies
-│   ├── tsconfig.json                  # TypeScript compiler settings
-│   └── vite.config.ts                 # Vite bundler configuration
+├── ai/                              # Standalone CrewAI Multi-Agent Architecture
+│   ├── agents.py                    # 4 Core CrewAI Autonomous Agents
+│   ├── crews.py                     # Multi-Agent Collaboration Crews & Tasks
+│   ├── llm.py                       # Centralized GroqCloud & LiteLLM Gateway
+│   └── README.md                    # Detailed Multi-Agent Pipeline Documentation
 │
-├── backend/                           # Unified Python FastAPI backend
+├── backend/                         # FastAPI REST API Backend
 │   ├── app/
-│   │   ├── api/                       # REST endpoint routers (v1)
-│   │   ├── core/                      # Config (pydantic-settings), database client, security
-│   │   ├── models/                    # MongoDB data models
-│   │   ├── schemas/                   # Pydantic validation schemas
-│   │   └── services/                  # LangChain AI pipelines & business logic
-│   ├── main.py                        # FastAPI server entry point & CORS
-│   └── requirements.txt               # Python package dependencies
+│   │   ├── api/v1/
+│   │   │   ├── ai.py                # AI endpoints (classify, PRDs, roadmaps, copilot chat)
+│   │   │   ├── auth.py              # MongoDB Atlas RBAC Auth, Resend SMTP OTP
+│   │   │   ├── agents.py            # Agent fleet telemetry and task triggering
+│   │   │   └── ingestion.py         # Multi-channel CSV ingestion and preprocessing
+│   │   ├── core/
+│   │   │   ├── config.py            # Pydantic v2 settings & environment manager
+│   │   │   └── database.py          # Motor async driver for MongoDB Atlas
+│   │   ├── schemas/                 # Pydantic request & response validation schemas
+│   │   └── services/                # Business logic, CrewManager, TF-IDF clustering
+│   ├── main.py                      # FastAPI Application Entrypoint
+│   └── .env                         # Backend Environment Credentials (Git-Ignored)
 │
-├── docs/                              # Project architecture & team specifications
-│   ├── architecture.md                # System design and component interactions
-│   ├── api-contracts.md               # REST endpoint specifications & schemas
-│   ├── database-schema.md             # MongoDB Atlas collections and indexes
-│   ├── development-plan.md            # 10 core modules and phased sprint plan
-│   └── team-roles.md                  # 5-member division of responsibilities
+├── frontend/                        # Modern React 18 + TypeScript + Vite UI
+│   ├── src/
+│   │   ├── components/              # Sidebar, Header, CopilotDrawer, SettingsModal
+│   │   ├── pages/                   # 10 Module Pages (Dashboard, PRD Studio, etc.)
+│   │   ├── services/api.ts          # Unified REST API Client
+│   │   ├── types/index.ts           # Domain models and TypeScript interfaces
+│   │   └── App.tsx                  # Root state coordinator and router
+│   └── package.json                 # Node dependencies and build scripts
 │
-├── sample-data/                       # Fictional customer feedback dataset for testing
-│   └── customer-feedback-sample.csv
-│
-└── tests/                             # Test suite and smoke tests
-    └── README.md
+├── .env.example                     # Environment configuration template
+└── README.md                        # Primary Project Documentation
 ```
 
-## 👥 Team
+---
 
-**Infosys Springboard Team 2**
+## 🤖 CrewAI Multi-Agent System
 
-| Team Member | Responsibility | Focus |
+The platform coordinates **4 specialized autonomous AI agents** powered by **GroqCloud LLaMA-3 LPU inference**:
+
+```mermaid
+flowchart LR
+    A["Raw Customer Feedback\n(CSV / Portal / Slack)"] --> B["Agent 1: PRD Studio Agent"]
+    A --> C["Agent 2: User Story & BDD Agent"]
+    A --> D["Agent 3: RICE Prioritization Agent"]
+    A --> E["Agent 4: Product Copilot Assistant"]
+    
+    B --> F["11-Section PRD Specification"]
+    C --> G["Gherkin BDD Acceptance Criteria"]
+    D --> H["Mathematical RICE Scores (R×I×C)/E"]
+    E --> I["Grounded Chat Answers with [FB-ID] Citations"]
+```
+
+1. **PRD Studio Agent**: Analyzes problem statements, customer segments, and business goals to draft structured 11-section PRDs.
+2. **BDD User Story Agent**: Generates agile user stories following the INVEST framework with executable Gherkin syntax (`Given-When-Then`).
+3. **RICE Prioritization Agent**: Mathematically computes priority scores using `(Reach × Impact × Confidence) / Effort`, incorporating customer tier weighting.
+4. **Product Intelligence Assistant**: Grounded conversational assistant that answers product questions using verified workspace feedback as citations.
+
+---
+
+## 📦 Supported Application Modules
+
+| Module | Core Functionality | Target User |
 |---|---|---|
-| P.V Purushotham | Frontend and Dashboard | UI system, charts, KPIs (Module 1 UI, Module 10) |
-| Aedulla Harini | Backend and Database | FastAPI server, Mongo Atlas, Auth, CSV ingestion (Modules 1, 2, 3) |
-| Abhranil Dutta | AI Feedback Analysis | LangChain clustering & sentiment engine (Module 4) |
-| Divyaprabha B S | Feature Aggregation and Prioritization | Backlog deduplication & RICE scoring engine (Modules 5, 6) |
-| Aditya Yadav | PRD Generation, Roadmap, and AI Assistant | PRD generator, roadmap kanban & chat copilot (Modules 7, 8, 9) |
-
-*(Refer to [docs/team-roles.md](docs/team-roles.md) for detailed task breakdowns.)*
-
-## 🚀 Getting Started (Beginner Guide)
-
-### Prerequisites
-
-Make sure the following are installed on your machine:
-- **Git**: [https://git-scm.com/](https://git-scm.com/)
-- **Node.js (v18+) & npm**: [https://nodejs.org/](https://nodejs.org/)
-- **Python (v3.10+)**: [https://www.python.org/](https://www.python.org/)
-- Free **MongoDB Atlas** account: [https://www.mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas)
-- Free API key from **Groq** ([console.groq.com](https://console.groq.com)) or **Google AI Studio** ([aistudio.google.com](https://aistudio.google.com))
+| **Module 1: Authentication & RBAC** | MongoDB Atlas authentication, Bcrypt hashing, 6-digit email OTP reset via Resend SMTP | All Users |
+| **Module 2: Customer Self-Service Portal** | Feature request submission, rating feedback, live 4-stage pipeline execution tracker | Customer / User |
+| **Module 3: Feedback Ingestion & Cleansing** | CSV drag-and-drop batch upload, schema validation preview, multi-channel normalization | Product Manager |
+| **Module 4: Feedback Backlog & Triage** | Central repository with sentiment classification, urgency coefficients, and search filters | Product Manager |
+| **Module 5: Semantic Theme Clustering** | TF-IDF and NLP clustering into recurring problem areas with ARR risk estimation | Product Manager |
+| **Module 6: Explainable RICE Prioritization** | Interactive sliders, 2×2 Value vs Effort scatter matrix, scenario planning | Product Manager |
+| **Module 7: PRD Studio & Gherkin BDD** | 11-section PRDs, agile user stories, Given-When-Then criteria, Markdown / JSON export | Product Manager / Dev |
+| **Module 8: Strategic Roadmap Horizons** | Now (Current Sprint) / Next (Q2 2026) / Later (H2 2026) horizon planning | Product Manager / Exec |
+| **Module 9: Conversational AI Copilot** | Slide-out assistant grounded in workspace feedback citing exact ticket IDs | All Users |
+| **Module 10: Executive Insights Dashboard** | Real-time agent status, category gravity, channel breakdown, and exportable reports | Product Manager / Exec |
 
 ---
 
-### Step 1: Clone and Set Up Environment Variables
+## 🔑 Default Roles & Access Credentials
 
-```bash
-# Clone the repository
-git clone <YOUR_REPOSITORY_URL>
-cd Infosys-Springboard-Team-2-AI-Product-Manager-Copilot
+Credentials stored and verified against **MongoDB Atlas** (`pm_copilot.users` collection):
 
-# Create your local .env from the template
-cp .env.example .env
+| Role | Email | Password | Access Scope |
+|---|---|---|---|
+| **Product Manager (Admin)** | `admin@copilot.com` | `Admin@2026` | Full Access: Executive Dashboard, Ingestion, Themes, RICE, PRDs, Roadmaps, Copilot |
+| **Customer User** | `customer@copilot.com` | `User@2026` | Customer Portal: Submit Ideas, Ticket Lifecycle Tracker, Knowledge Base |
+
+*Note: You can also register a new account on the Sign In page. The first registered account automatically receives Admin privileges.*
+
+---
+
+## 🚀 Quickstart Guide
+
+### 1. Prerequisites
+- **Python 3.11+**
+- **Node.js 18+** and **npm**
+- **MongoDB Atlas** Cluster Connection String
+- **GroqCloud API Key** ([console.groq.com](https://console.groq.com/keys))
+- **Resend SMTP API Key** ([resend.com](https://resend.com/)) (for live email OTP delivery)
+
+---
+
+### 2. Environment Configuration
+
+Create `backend/.env` (and root `.env`):
+
+```env
+# Database Configuration
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/pm_copilot?retryWrites=true&w=majority
+DATABASE_NAME=pm_copilot
+
+# LLM & AI Engine
+DEFAULT_LLM_PROVIDER=groq
+GROQ_API_KEY=gsk_your_groq_api_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+
+# Security & Session
+SECRET_KEY=pm_copilot_secret_jwt_key_32_characters_minimum_development
+
+# Live Email Delivery (Resend SMTP)
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=587
+SMTP_USERNAME=resend
+SMTP_PASSWORD=re_your_resend_api_key_here
+SMTP_FROM_EMAIL=onboarding@resend.dev
+SMTP_USE_TLS=True
 ```
 
-Open `.env` and fill in your connection strings and API keys:
-- `MONGODB_URI`: Your MongoDB Atlas connection string.
-- `GROQ_API_KEY`: Your Groq API key (or `GEMINI_API_KEY`).
-
 ---
 
-### Step 2: Set Up and Run the Backend (Python FastAPI)
-
-Open a terminal in the project root:
+### 3. Backend Setup & Startup
 
 ```bash
-# Navigate to backend
+# Navigate to backend directory
 cd backend
 
-# Create a virtual environment
-python -m venv .venv
-
-# Activate the virtual environment
-# On Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# On Windows (Command Prompt):
-.venv\Scripts\activate.bat
-# On macOS/Linux:
-source .venv/bin/activate
-
-# Install dependencies
+# Install Python dependencies
 pip install -r requirements.txt
 
-# Run the FastAPI development server
-python main.py
+# Start FastAPI server with live reload
+python -m uvicorn main:app --reload --port 8000
 ```
 
-The backend will start at `http://localhost:8000`.  
-Visit the interactive Swagger API documentation at: **`http://localhost:8000/docs`**
+* API Docs (Swagger UI): `http://127.0.0.1:8000/docs`
+* Health Endpoint: `http://127.0.0.1:8000/api/v1/health`
 
 ---
 
-### Step 3: Set Up and Run the Frontend (React + Vite)
-
-Open a second terminal window in the project root:
+### 4. Frontend Setup & Startup
 
 ```bash
-# Navigate to frontend
+# Navigate to frontend directory
 cd frontend
 
 # Install Node dependencies
 npm install
 
-# Start Vite development server
+# Start Vite dev server
 npm run dev
 ```
 
-Open your browser at **`http://localhost:5173`**. You should see the AI Product Manager Copilot starter interface indicating backend connection status.
-
-## 🚀 Milestone 1 Showcase & Monday Demo Guide
-
-Milestone 1 (Week 1–2) delivers the complete customer feedback ingestion, validation, cleaning, categorization, and dashboard analytics pipeline.
-
-### Quick Start (Windows PowerShell)
-
-#### 1. Backend Server (FastAPI + MongoDB Engine)
-Open a terminal in the project root:
-```powershell
-cd backend
-python -m pip install -r requirements.txt
-python -m uvicorn main:app --port 8000 --reload
-```
-API runs on **`http://127.0.0.1:8000`** (Swagger docs at **`http://127.0.0.1:8000/docs`**).
-
-#### 2. Frontend Development Server (React + Vite + TypeScript)
-Open a second terminal:
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-Open **`http://localhost:5173`** in your browser.
-
-#### 3. Run Automated Tests
-```powershell
-pytest
-```
-Executes all 21 automated unit and integration tests verifying CSV ingestion, blank text rejection, duplicate detection, malformed header handling, and categorization fallbacks.
+* Frontend Application: `http://localhost:5173/`
 
 ---
 
-### 📋 Monday Live Demonstration Script (Step-by-Step)
+## 🛡️ Enterprise Security & Data Integrity
 
-Follow this 5-minute walkthrough during your showcase:
-
-1. **Screen 1: Executive Dashboard (`/dashboard`)**
-   - Point out the dark navy sidebar with `AI Product Manager Copilot` and the clean SaaS canvas.
-   - Showcase the 4 KPI cards: **Total Feedback (248)**, **Processed (220 with 88.7% success rate)**, **Pending (18)**, and **Invalid / Rejected (10)**.
-   - Show the **Feedback by Category Donut Chart** (7-category breakdown) and **Feedback by Source Bar Chart** (Reviews, Support Tickets, Feature Requests, General).
-   - Show the **Recent Activity timeline** and **Recent Feedback table**. Click the eye icon on any row to open the feedback details modal.
-
-2. **Screen 2: Customer Feedback Import (`/import`)**
-   - Click **"Import Feedback"** in the sidebar.
-   - Click **"Download Sample CSV"** to demonstrate one-click test file generation.
-   - Show the **CSV Format Requirements** guide.
-   - Toggle to **"Add Manually"** to show single feedback submission.
-   - In the **Import History** table at the bottom, click the blue **Eye** button on `customer_feedback_nov.csv` (or drag and drop a CSV into the dropzone).
-
-3. **Screen 3: Preview & Validate CSV (`/preview`)**
-   - Explain the 3 summary metric cards: **Valid Records (220)**, **Invalid Records (10)**, and **Duplicate Records (18)**.
-   - Scroll through the validation data grid: show how empty feedback text (`Row 4`) and corrupted date formats (`Row 5`) are flagged with red `Invalid` badges and clear error explanations, while duplicate submissions (`Row 6`) are flagged with amber `Duplicate` badges.
-   - Click **"Import 220 Valid Records"**. Point out the success toast notification.
-
-4. **Screen 4: Feedback Analysis & Cleaning (`/feedback`)**
-   - Demonstrate the side-by-side comparison between **Original Feedback Text** and **Cleaned & Normalized Text** (whitespace collapsed, quotes normalized).
-   - Filter by category (e.g., *Bug / Technical* or *Performance*), source (e.g., *Support Ticket*), or use the search box.
-   - Click on any row to inspect the full NLP classification, sentiment score, and metadata.
-
-5. **Screen 5: System Architecture & Requirements (`/documentation`)**
-   - Click **"Documentation"** in the sidebar.
-   - **Architecture Tab**: Walk through the 3-tier diagram (React TS $\to$ FastAPI $\to$ MongoDB Atlas + LLM Services) and review the Key Components checklist.
-   - **Database Schema Tab**: Present the document schemas for `feedbacks` and `import_history`.
-   - **Data Pipeline Tab**: Explain the 5-stage ingestion, cleaning, deduplication, categorization, and persistence pipeline.
-   - **Requirements Tab**: Confirm 100% completion of Milestone 1 objectives.
+1. **Production-Ready Email Delivery**: OTPs are generated as cryptographically secure 6-digit random codes (`secrets.randbelow`) and dispatched over TLS via Resend SMTP.
+2. **Zero OTP or Secret Exposure**: OTPs are hashed using SHA-256 with per-record salts and server secrets before storage. Neither the plaintext OTP nor SMTP credentials are ever returned in API responses, logs, or frontend state.
+3. **Multi-Window Resend Support**: A 30-second cooldown timer prevents abuse while retaining recent unexpired codes within a 10-minute validity window.
+4. **Grounded AI Guardrails**: The Product Copilot references authorized MongoDB feedback IDs (`[FB-3184]`) and explicitly refuses to fabricate evidence when query context is absent.
+5. **Fail-Safe Offline Mode**: Full local fallbacks ensure seamless UI testing and demonstration even if external cloud services experience network disruptions.
 
 ---
 
-## 🔐 Security & Configuration
-
-- Copy `.env.example` to `.env` in the project root or backend folder.
-- MongoDB Atlas connection string (`MONGODB_URI`) is optional for local development; when unconfigured, the system automatically uses an in-memory database engine so demonstrations never crash.
-- Supported LLM API keys: `GROQ_API_KEY` or `GEMINI_API_KEY`. When unconfigured, heuristic rule-based categorization executes with zero errors.
-
----
-
-<p align="center">
-  <sub>Built by Infosys Springboard Team 2</sub>
-</p>
+## 👥 Infosys Springboard Team 2
+* **Project**: AI Product Manager Copilot
+* **Internship**: Infosys Springboard Virtual Internship 7.0
+* **Domain**: Artificial Intelligence & Autonomous Product Operations

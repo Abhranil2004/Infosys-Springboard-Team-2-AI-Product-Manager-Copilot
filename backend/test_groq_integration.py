@@ -1,0 +1,169 @@
+"""
+Comprehensive Test Suite for GroqCloud + CrewAI Integration
+Tests the 9 required capabilities with live GroqCloud API requests:
+1. Customer feedback analysis
+2. Sentiment analysis
+3. Feedback categorisation
+4. Feature prioritisation (RICE)
+5. PRD generation
+6. User story generation
+7. Product roadmap generation
+8. Multi-agent collaboration
+9. FastAPI integration
+"""
+
+import sys
+import os
+from dotenv import load_dotenv
+load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+load_dotenv(os.path.join(os.path.dirname(__file__), "../.env"))
+
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+import json
+import asyncio
+import httpx
+
+# Ensure backend path is on sys.path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+from main import app
+from app.core.database import connect_db, disconnect_db
+from app.core.config import get_settings
+from app.services.crew_manager import (
+    classify_feedback_with_crew,
+    prioritize_features_with_crew,
+    generate_prd_with_crew,
+    generate_roadmap_with_crew,
+)
+
+
+async def run_live_groq_tests():
+    settings = get_settings()
+    print("=" * 70)
+    print("GROQCLOUD + CREWAI INTEGRATION LIVE TEST SUITE")
+    print(f"Provider: GroqCloud (via LiteLLM)")
+    print(f"Model ID: {settings.GROQ_MODEL}")
+    print(f"API Key Configured: {bool(settings.GROQ_API_KEY)}")
+    print("=" * 70)
+
+    # Connect DB for full FastAPI integration
+    await connect_db()
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Test 1, 2, 3 & 8: Feedback Analysis, Sentiment, Categorisation, Multi-Agent Collaboration
+    # ─────────────────────────────────────────────────────────────────────────
+    print("\n--> [TEST 1, 2, 3, 8] Customer Feedback Analysis, Sentiment & Categorisation via CrewAI")
+    feedback_text = (
+        "The export to CSV button crashes with a 500 server error whenever our dataset exceeds 10,000 rows. "
+        "This is an absolute blocker for our end-of-month reporting!"
+    )
+    res_classification = await classify_feedback_with_crew(
+        text=feedback_text,
+        customer_tier="Enterprise",
+        rating=1,
+    )
+    print(f"  + Category Detected: {res_classification.category}")
+    print(f"  + Sentiment: {res_classification.sentiment} (Score: {res_classification.sentiment_score})")
+    print(f"  + Urgency Level: {res_classification.urgency}")
+    print(f"  + Actionable Insight: {res_classification.actionable_insight}")
+    print(f"  + Provider Used: {res_classification.provider_used}")
+    assert res_classification.category in ["Bug", "Data Import", "Performance", "User Experience"]
+    assert res_classification.sentiment in ["negative", "neutral"]
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Test 4: Feature Prioritisation (RICE Framework)
+    # ─────────────────────────────────────────────────────────────────────────
+    print("\n--> [TEST 4] Feature Prioritisation Agent (RICE Scoring)")
+    features = [
+        "Chunked async streaming for bulk CSV export (10k+ rows)",
+        "Dark mode UI theme for dashboard",
+        "SAML SSO Okta authentication for Enterprise compliance",
+        "Slack webhook notifications for critical feedback alerts",
+    ]
+    res_prioritization = await prioritize_features_with_crew(features_or_feedback=features)
+    print(f"  + Methodology: {res_prioritization.get('methodology')}")
+    for item in res_prioritization.get("ranked_features", [])[:3]:
+        print(f"    - #{item.get('rank')}: {item.get('feature_name')} (RICE: {item.get('rice_score')}, Priority: {item.get('priority_level')})")
+    assert len(res_prioritization.get("ranked_features", [])) > 0
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Test 5 & 6: PRD Generation & User Story Generation
+    # ─────────────────────────────────────────────────────────────────────────
+    print("\n--> [TEST 5 & 6] PRD Generator Agent & User Story Architecture")
+    res_prd = await generate_prd_with_crew(
+        theme_title="Bulk CSV Export Performance & Resilience",
+        description="Prevent 500 errors and browser crashes during 10k+ record exports.",
+        feedback_samples=[
+            "Export button crashes with 500 error on 10k rows",
+            "Times out for enterprise reporting team",
+        ],
+    )
+    print(f"  + PRD Title: {res_prd.get('title')}")
+    print(f"  + Problem Statement: {res_prd.get('problem_statement')[:100]}...")
+    print(f"  + User Stories Generated ({len(res_prd.get('user_stories', []))}):")
+    for story in res_prd.get("user_stories", [])[:2]:
+        print(f"    * {story}")
+    print(f"  + Acceptance Criteria ({len(res_prd.get('acceptance_criteria', []))}):")
+    for crit in res_prd.get("acceptance_criteria", [])[:2]:
+        print(f"    * {crit}")
+    print(f"  + Generated By: {res_prd.get('generated_by')}")
+    assert len(res_prd.get("user_stories", [])) > 0
+    assert len(res_prd.get("acceptance_criteria", [])) > 0
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Test 7: Product Roadmap Generation (Now / Next / Later)
+    # ─────────────────────────────────────────────────────────────────────────
+    print("\n--> [TEST 7] Product Roadmap Planner Agent")
+    initiatives = [
+        "Streaming CSV Export Pipeline",
+        "SAML SSO 2.0 Integration",
+        "Real-time Collaborative Canvas",
+        "Automated AI Feedback Triage",
+    ]
+    res_roadmap = await generate_roadmap_with_crew(initiatives=initiatives, timeframe="Q1-Q2")
+    print(f"  + Roadmap Title: {res_roadmap.get('roadmap_title')}")
+    phases = res_roadmap.get("phases", {})
+    for phase_name, items in phases.items():
+        print(f"    [{phase_name}]: {items}")
+    print(f"  + Dependencies: {res_roadmap.get('dependencies', [])[:2]}")
+    print(f"  + Recommendations: {res_roadmap.get('recommendations', [])[:2]}")
+    assert len(phases) > 0
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # Test 9: FastAPI Integration End-to-End
+    # ─────────────────────────────────────────────────────────────────────────
+    print("\n--> [TEST 9] FastAPI Integration Endpoints")
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://testserver") as client:
+        # Check /api/v1/ai/status
+        r_status = await client.get("/api/v1/ai/status")
+        print(f"  + /api/v1/ai/status -> {r_status.status_code}")
+        data_status = r_status.json()
+        print(f"    Framework: {data_status.get('framework')}")
+        print(f"    Active Provider: {data_status.get('active_provider')}")
+        print(f"    Total Agents Registered: {len(data_status.get('agents', []))}")
+        assert r_status.status_code == 200
+        assert len(data_status.get("agents", [])) == 5
+
+        # Check /api/v1/ai/features/prioritize endpoint
+        r_prio = await client.post("/api/v1/ai/features/prioritize", json={"features": features[:3]})
+        print(f"  + /api/v1/ai/features/prioritize -> {r_prio.status_code}")
+        assert r_prio.status_code == 200
+
+        # Check /api/v1/ai/roadmap/generate endpoint
+        r_road = await client.post("/api/v1/ai/roadmap/generate", json={"initiatives": initiatives[:3], "timeframe": "H1"})
+        print(f"  + /api/v1/ai/roadmap/generate -> {r_road.status_code}")
+        assert r_road.status_code == 200
+
+    await disconnect_db()
+    print("\n" + "=" * 70)
+    print("SUCCESS: ALL 9 TESTS COMPLETED WITH ACTUAL GROQCLOUD REQUESTS!")
+    print("=" * 70)
+
+
+if __name__ == "__main__":
+    asyncio.run(run_live_groq_tests())

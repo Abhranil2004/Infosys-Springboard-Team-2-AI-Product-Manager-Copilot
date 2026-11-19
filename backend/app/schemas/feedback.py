@@ -12,6 +12,7 @@ class FeedbackItem(BaseModel):
     feedback_text: str = Field(..., description="Raw text of feedback or support ticket")
     category: Optional[str] = Field(default=None, description="Pre-assigned or extracted category")
     sentiment: Optional[str] = Field(default=None, description="positive, neutral, or negative")
+    status: Optional[str] = Field(default="Processed", description="Processed, Pending, In Review, Planned, Resolved, or Invalid")
     theme_ids: List[str] = Field(default_factory=list, description="Associated theme IDs")
     timestamp: Optional[str] = Field(default=None, description="ISO timestamp")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Arbitrary metadata (device, version, etc.)")
@@ -38,4 +39,5 @@ class FeedbackClassificationResult(BaseModel):
     keywords: List[str] = Field(default_factory=list, description="Extracted key phrases or pain points")
     summary: str = Field(..., description="Concise one-line summary of feedback")
     reasoning: Optional[str] = Field(default=None, description="Chain of thought explanation for the classification")
+    actionable_insight: Optional[str] = Field(default=None, description="Actionable recommendation extracted by Customer Feedback Analyst")
     provider_used: str = Field(default="unknown", description="Which provider produced this result")

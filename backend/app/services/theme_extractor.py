@@ -233,52 +233,9 @@ def synthesize_heuristic_theme(items: List[FeedbackItem], cluster_index: int) ->
 
 
 async def synthesize_theme_with_llm(items: List[FeedbackItem], cluster_index: int, provider: Optional[str] = None) -> Dict[str, Any]:
-    """Uses LangChain to synthesize a coherent executive theme from a cluster of feedbacks."""
-    llm = get_llm(provider=provider)
-    if llm is None:
-        return synthesize_heuristic_theme(items, cluster_index)
-
-    try:
-        from langchain_core.messages import SystemMessage, HumanMessage
-
-        bullets = []
-        for i, item in enumerate(items[:8]):
-            bullets.append(
-                f"- [Tier: {item.customer_tier or 'N/A'}, Rating: {item.rating or 'N/A'}] {item.feedback_text}"
-            )
-        ticket_text = "\n".join(bullets)
-        user_message = f"Feedback Tickets in this cluster:\n{ticket_text}"
-
-        messages = [
-            SystemMessage(content=THEME_PROMPT),
-            HumanMessage(content=user_message)
-        ]
-
-        response = await asyncio.to_thread(llm.invoke, messages)
-        raw = response.content if hasattr(response, "content") else str(response)
-
-        # Extract JSON
-        clean_json = raw.strip()
-        if "```" in clean_json:
-            match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", clean_json)
-            if match:
-                clean_json = match.group(1)
-
-        parsed = json.loads(clean_json)
-
-        heuristic_data = synthesize_heuristic_theme(items, cluster_index)
-        return {
-            "title": parsed.get("title", heuristic_data["title"]),
-            "description": parsed.get("description", heuristic_data["description"]),
-            "severity": parsed.get("severity", heuristic_data["severity"]),
-            "suggested_action": parsed.get("suggested_action", heuristic_data["suggested_action"]),
-            "primary_category": heuristic_data["primary_category"],
-            "sentiment_distribution": heuristic_data["sentiment_distribution"]
-        }
-
-    except Exception as e:
-        logger.warning(f"Theme synthesis LLM call failed ({e}), using heuristic synthesis")
-        return synthesize_heuristic_theme(items, cluster_index)
+    """Uses CrewAI Product Strategist Agent to synthesize an executive theme from a cluster of feedbacks."""
+    from app.services.crew_manager import synthesize_theme_with_crew
+    return await synthesize_theme_with_crew(items=items, cluster_index=cluster_index, provider=provider)
 
 
 async def extract_themes_from_feedbacks(
@@ -294,7 +251,13 @@ async def extract_themes_from_feedbacks(
     3. Caches results in memory for downstream modules (M5/M6)
     """
     if not feedbacks:
-        feedbacks = load_sample_feedbacks()
+        return ThemeExtractResponse(
+            themes=[],
+            total_themes=0,
+            total_feedbacks_analyzed=0,
+            workspace_id=workspace_id,
+            execution_time_seconds=0.0
+        )
 
     clusters = cluster_feedback_items(feedbacks)
     theme_records: List[ThemeRecord] = []
@@ -346,8 +309,39 @@ async def extract_themes_from_feedbacks(
     )
 
 
-def get_stored_themes(workspace_id: str = "default") -> List[ThemeRecord]:
+def get_stored_themes(workspace_id: str = "default_ws") -> List[ThemeRecord]:
     """Returns cached themes for a workspace."""
+    if workspace_id not in _THEMES_CACHE or not _THEMES_CACHE[workspace_id]:
+        sample_fbs = load_sample_feedbacks()
+        if sample_fbs:
+            clusters = cluster_feedback_items(sample_fbs)
+            theme_records: List[ThemeRecord] = []
+            for idx, cluster in enumerate(clusters):
+                theme_data = synthesize_heuristic_theme(cluster, idx)
+                feedback_ids = [item.feedback_id for item in cluster if item.feedback_id]
+                tiers = list({item.customer_tier for item in cluster if item.customer_tier})
+                theme_id = f"thm_{workspace_id}_{idx+1}"
+                record = ThemeRecord(
+                    theme_id=theme_id,
+                    workspace_id=workspace_id,
+                    title=theme_data["title"],
+                    description=theme_data["description"],
+                    category=theme_data.get("primary_category", "General"),
+                    severity=theme_data["severity"],
+                    feedback_count=len(cluster),
+                    sample_feedback_ids=feedback_ids[:3],
+                    related_feedback_ids=feedback_ids,
+                    sentiment_breakdown=theme_data.get("sentiment_distribution", {}),
+                    affected_tiers=tiers,
+                    suggested_action=theme_data["suggested_action"],
+                    status="active",
+                    created_at=datetime.utcnow().isoformat()
+                )
+                theme_records.append(record)
+            severity_order = {"High": 0, "Medium": 1, "Low": 2}
+            theme_records.sort(key=lambda t: (severity_order.get(t.severity, 2), -t.feedback_count))
+            _THEMES_CACHE[workspace_id] = theme_records
+            _FEEDBACKS_CACHE[workspace_id] = sample_fbs
     return _THEMES_CACHE.get(workspace_id, [])
 
 
