@@ -497,6 +497,36 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
+        {/* AI Copilot Quick Launcher Button */}
+        {onOpenCopilot && (
+          <button
+            type="button"
+            onClick={onOpenCopilot}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              height: '38px',
+              borderRadius: '6px',
+              border: '2px solid var(--border-color, #121212)',
+              boxShadow: '2.5px 2.5px 0px var(--border-color, #121212)',
+              background: '#B8F065',
+              color: '#0a0d14',
+              cursor: 'pointer',
+              flexShrink: 0,
+              fontWeight: 800,
+              fontFamily: "'Space Grotesk', sans-serif"
+            }}
+            title="Open Agent 4: Product Manager Copilot Assistant"
+          >
+            <Sparkles size={16} />
+            <span className="font-bebas" style={{ fontSize: '1rem', letterSpacing: '0.04em' }}>
+              AGENT 4 COPILOT
+            </span>
+          </button>
+        )}
+
         {/* Quick 1-Click Theme Toggle Button */}
         {onToggleTheme && (
           <button

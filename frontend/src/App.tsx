@@ -22,7 +22,7 @@ import {
 } from './utils/copilotData';
 import { UserProfile, AuthUser, ThemeItem, FeatureItem, PRDDocument, AppNotification } from './types';
 import { api } from './services/api';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Bot, Sparkles } from 'lucide-react';
 
 interface DBStatusInfo {
   storage_mode: 'mongodb_atlas' | 'in_memory' | 'offline';
@@ -784,10 +784,17 @@ export function App() {
           {currentTab === 'dashboard' && (
             <DashboardOverviewPage
               feedbacks={feedbacks}
-              onNavigate={(tab) => setCurrentTab(tab)}
+              onNavigate={(tab) => {
+                if (tab === 'copilot') {
+                  setIsCopilotOpen(true);
+                } else {
+                  setCurrentTab(tab);
+                }
+              }}
               isBackendConnected={isBackendConnected}
               onRetryConnection={checkStatusAndFetchData}
               agentStatuses={agentStatuses}
+              onOpenCopilot={() => setIsCopilotOpen(true)}
             />
           )}
 
@@ -907,6 +914,36 @@ export function App() {
         initialTab={settingsTab}
         userRole={authUser?.role || 'admin'}
       />
+
+      {/* ── Floating 1-Click Agent 4 PM Assistant Launcher Button ── */}
+      <button
+        onClick={() => setIsCopilotOpen(prev => !prev)}
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          zIndex: 80,
+          background: '#B8F065',
+          color: '#0a0d14',
+          border: '2.5px solid var(--border-color, #121212)',
+          borderRadius: '50px',
+          padding: '12px 20px',
+          boxShadow: '4px 4px 0px var(--border-color, #121212)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          cursor: 'pointer',
+          fontWeight: 800,
+          fontFamily: "'Space Grotesk', sans-serif"
+        }}
+        title="Open Agent 4: Conversational Product Copilot Assistant"
+      >
+        <Bot size={20} color="#0a0d14" />
+        <span className="font-bebas" style={{ fontSize: '1.05rem', letterSpacing: '0.04em' }}>
+          AGENT 4: PM ASSISTANT
+        </span>
+        <Sparkles size={16} color="#0a0d14" />
+      </button>
 
 
     </div>

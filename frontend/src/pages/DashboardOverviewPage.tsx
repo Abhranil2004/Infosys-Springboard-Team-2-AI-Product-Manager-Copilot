@@ -20,6 +20,7 @@ interface DashboardOverviewPageProps {
   onNavigate: (tab: string) => void;
   isBackendConnected?: boolean;
   onRetryConnection?: () => void;
+  onOpenCopilot?: () => void;
   agentStatuses?: {
     agent_1_prd?: 'online' | 'offline' | 'checking';
     agent_2_stories?: 'online' | 'offline' | 'checking';
@@ -33,6 +34,7 @@ export const DashboardOverviewPage: React.FC<DashboardOverviewPageProps> = ({
   onNavigate,
   isBackendConnected = false,
   onRetryConnection,
+  onOpenCopilot,
   agentStatuses
 }) => {
   const [timeRange, setTimeRange] = useState<string>('30d');
@@ -468,7 +470,7 @@ ${sourcesData.map(s => `- **${s.label}:** ${s.count} submissions`).join('\n')}
 
           {/* Agent 4 */}
           <div 
-            onClick={() => onNavigate('dashboard')}
+            onClick={() => onOpenCopilot ? onOpenCopilot() : onNavigate('copilot')}
             style={{
               background: 'rgba(255, 255, 255, 0.05)',
               border: '1.5px solid rgba(255, 255, 255, 0.12)',

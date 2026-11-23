@@ -147,16 +147,30 @@ export const CopilotDrawer: React.FC<CopilotDrawerProps> = ({
   };
 
   return (
-    <aside
-      className={`copilot-drawer ${isOpen ? 'open' : ''}`}
-      style={{
-        background: 'var(--bg-card, #ffffff)',
-        borderLeft: '3px solid var(--border-color, #121212)',
-        boxShadow: '-6px 0px 0px var(--border-color, #121212)',
-        width: 'clamp(360px, 34vw, 480px)',
-        zIndex: 100
-      }}
-    >
+    <>
+      {isOpen && (
+        <div
+          onClick={onClose}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.45)',
+            zIndex: 999,
+            backdropFilter: 'blur(2px)'
+          }}
+          title="Click to close Copilot Chat"
+        />
+      )}
+      <aside
+        className={`copilot-drawer ${isOpen ? 'open' : ''}`}
+        style={{
+          background: 'var(--bg-card, #ffffff)',
+          borderLeft: '3px solid var(--border-color, #121212)',
+          boxShadow: '-6px 0px 0px var(--border-color, #121212)',
+          width: 'clamp(360px, 34vw, 480px)',
+          zIndex: 1000
+        }}
+      >
       {/* ── Neo-Brutalist Drawer Header ── */}
       <div style={{
         padding: '16px 20px',
@@ -496,6 +510,7 @@ export const CopilotDrawer: React.FC<CopilotDrawerProps> = ({
         </form>
       </div>
     </aside>
+    </>
   );
 };
 
