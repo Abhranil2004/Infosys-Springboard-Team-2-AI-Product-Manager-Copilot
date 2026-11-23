@@ -28,6 +28,8 @@ from app.services.crew_manager import (
     prioritize_features_with_crew,
     synthesize_feature_with_rice_crew,
     generate_roadmap_with_crew,
+    generate_milestone_recommendations_crew,
+    generate_executive_strategy_report_crew,
     chat_with_copilot,
 )
 
@@ -364,3 +366,261 @@ async def run_sample_extraction(workspace_id: str = "default_ws", provider: Opti
         workspace_id=workspace_id,
         provider=provider
     )
+
+
+# ==============================================================================
+# MILESTONE 4: ROADMAP PLANNING & MILESTONE RECOMMENDATION FEATURES
+# ==============================================================================
+
+_WORKSPACE_MILESTONES: Dict[str, List[Dict[str, Any]]] = {}
+_WORKSPACE_STRATEGY_REPORTS: Dict[str, List[Dict[str, Any]]] = {}
+
+
+class MilestoneGenerateRequest(BaseModel):
+    workspace_id: Optional[str] = "default_ws"
+    timeframe: Optional[str] = "Next 12 Months (4 Quarters)"
+    features: Optional[List[Dict[str, Any]]] = None
+    provider: Optional[str] = None
+
+
+class MilestoneSaveRequest(BaseModel):
+    workspace_id: Optional[str] = "default_ws"
+    milestones: List[Dict[str, Any]]
+
+
+class StrategyGenerateRequest(BaseModel):
+    workspace_id: Optional[str] = "default_ws"
+    timeframe: Optional[str] = "Next 12 Months (M1-M4)"
+    strategic_focus: Optional[str] = "Enterprise Growth & Platform Reliability"
+    provider: Optional[str] = None
+
+
+class StrategySaveRequest(BaseModel):
+    workspace_id: Optional[str] = "default_ws"
+    report: Dict[str, Any]
+
+
+@router.post(
+    "/roadmap/milestones",
+    summary="Milestone 4: Generate Strategic Milestone Recommendations using CrewAI Roadmap Planner"
+)
+async def generate_milestone_recommendations(request: MilestoneGenerateRequest):
+    """
+    CrewAI Milestone Recommendation Engine:
+    Sequences backlog features, RICE priorities, and dependencies into quarterly
+    executable milestones (M1–M4) with risk mitigation and measurable deliverables.
+    """
+    from app.core.database import get_database, is_connected
+
+    features = request.features or []
+    ws = request.workspace_id or "default_ws"
+
+    if not features and is_connected():
+        db = get_database()
+        if db is not None:
+            cursor = db["features"].find({"workspace_id": ws}, {"_id": 0}).sort("rice_score", -1).limit(30)
+            features = await cursor.to_list(length=30)
+
+    # Fallback to in-memory features from agents module if still empty
+    if not features:
+        try:
+            from app.api.v1.agents import _IN_MEMORY_FEATURES
+            features = [f for f in _IN_MEMORY_FEATURES.values() if f.get("workspace_id") == ws]
+        except Exception:
+            features = []
+
+    result = await generate_milestone_recommendations_crew(
+        features=features,
+        timeframe=request.timeframe or "Next 12 Months (4 Quarters)",
+        provider=request.provider,
+    )
+    return result
+
+
+@router.get(
+    "/roadmap/milestones",
+    summary="List stored roadmap milestones for a workspace"
+)
+async def list_workspace_milestones(workspace_id: str = Query(default="default_ws")):
+    """Returns stored milestones for a workspace from MongoDB or in-memory cache."""
+    from app.core.database import get_database, is_connected
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            doc = await db["milestones"].find_one({"workspace_id": workspace_id}, {"_id": 0})
+            if doc and "milestones" in doc:
+                return doc["milestones"]
+
+    return _WORKSPACE_MILESTONES.get(workspace_id, [])
+
+
+@router.post(
+    "/roadmap/milestones/save",
+    summary="Save or update roadmap milestones for a workspace"
+)
+async def save_workspace_milestones(request: MilestoneSaveRequest):
+    """Upserts milestone roadmap targets to MongoDB Atlas and local memory cache."""
+    from app.core.database import get_database, is_connected
+    from datetime import datetime, timezone
+
+    ws = request.workspace_id or "default_ws"
+    _WORKSPACE_MILESTONES[ws] = request.milestones
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            await db["milestones"].update_one(
+                {"workspace_id": ws},
+                {
+                    "$set": {
+                        "workspace_id": ws,
+                        "milestones": request.milestones,
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                },
+                upsert=True
+            )
+
+    return {"status": "success", "workspace_id": ws, "count": len(request.milestones)}
+
+
+# ==============================================================================
+# MILESTONE 4: EXECUTIVE SUMMARIES & PRODUCT STRATEGY REPORTS
+# ==============================================================================
+
+@router.post(
+    "/strategy/generate",
+    summary="Milestone 4: Generate Executive Summary & Strategic Product Report"
+)
+async def generate_product_strategy_report(request: StrategyGenerateRequest):
+    """
+    CrewAI Executive Strategy Synthesis:
+    Integrates customer VoC sentiment, opportunity themes, RICE priorities,
+    quarterly milestones, risk mitigations, and executive KPIs into an executive report.
+    """
+    from app.core.database import get_database, is_connected
+    from app.api.v1.ingestion import _WORKSPACE_FEEDBACKS
+
+    ws = request.workspace_id or "default_ws"
+    feedbacks = []
+    features = []
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            fb_cursor = db["feedbacks"].find({"workspace_id": ws}, {"_id": 0}).sort("timestamp", -1).limit(60)
+            feedbacks = await fb_cursor.to_list(length=60)
+            feat_cursor = db["features"].find({"workspace_id": ws}, {"_id": 0}).sort("rice_score", -1).limit(20)
+            features = await feat_cursor.to_list(length=20)
+
+    if not feedbacks:
+        feedbacks = _WORKSPACE_FEEDBACKS.get(ws, [])
+
+    if not features:
+        try:
+            from app.api.v1.agents import _IN_MEMORY_FEATURES
+            features = [f for f in _IN_MEMORY_FEATURES.values() if f.get("workspace_id") == ws]
+        except Exception:
+            features = []
+
+    report = await generate_executive_strategy_report_crew(
+        feedbacks=feedbacks,
+        features=features,
+        timeframe=request.timeframe or "Next 12 Months (M1-M4)",
+        strategic_focus=request.strategic_focus or "Enterprise Growth & Platform Reliability",
+        provider=request.provider,
+    )
+    report["workspace_id"] = ws
+
+    # Cache automatically in in-memory list
+    if ws not in _WORKSPACE_STRATEGY_REPORTS:
+        _WORKSPACE_STRATEGY_REPORTS[ws] = []
+    _WORKSPACE_STRATEGY_REPORTS[ws].insert(0, report)
+
+    # Persist if DB available
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            await db["strategy_reports"].update_one(
+                {"id": report["id"]},
+                {"$set": report},
+                upsert=True
+            )
+
+    return report
+
+
+@router.get(
+    "/strategy/reports",
+    summary="List saved executive strategy reports for a workspace"
+)
+async def list_strategy_reports(workspace_id: str = Query(default="default_ws")):
+    """Returns all executive strategy reports for a workspace."""
+    from app.core.database import get_database, is_connected
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            cursor = db["strategy_reports"].find({"workspace_id": workspace_id}, {"_id": 0}).sort("generated_at", -1)
+            docs = await cursor.to_list(length=50)
+            if docs:
+                return docs
+
+    return _WORKSPACE_STRATEGY_REPORTS.get(workspace_id, [])
+
+
+@router.post(
+    "/strategy/save",
+    summary="Save an executive strategy report"
+)
+async def save_strategy_report(request: StrategySaveRequest):
+    """Saves a modified or custom strategy report."""
+    from app.core.database import get_database, is_connected
+
+    ws = request.workspace_id or "default_ws"
+    rep = request.report
+    rep["workspace_id"] = ws
+
+    if ws not in _WORKSPACE_STRATEGY_REPORTS:
+        _WORKSPACE_STRATEGY_REPORTS[ws] = []
+    
+    # replace if exists, else append
+    existing_idx = next((i for i, r in enumerate(_WORKSPACE_STRATEGY_REPORTS[ws]) if r.get("id") == rep.get("id")), -1)
+    if existing_idx >= 0:
+        _WORKSPACE_STRATEGY_REPORTS[ws][existing_idx] = rep
+    else:
+        _WORKSPACE_STRATEGY_REPORTS[ws].insert(0, rep)
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            await db["strategy_reports"].update_one(
+                {"id": rep.get("id")},
+                {"$set": rep},
+                upsert=True
+            )
+
+    return {"status": "success", "report_id": rep.get("id")}
+
+
+@router.delete(
+    "/strategy/{report_id}",
+    summary="Delete an executive strategy report"
+)
+async def delete_strategy_report(report_id: str, workspace_id: str = Query(default="default_ws")):
+    """Removes a strategy report by ID."""
+    from app.core.database import get_database, is_connected
+
+    if workspace_id in _WORKSPACE_STRATEGY_REPORTS:
+        _WORKSPACE_STRATEGY_REPORTS[workspace_id] = [
+            r for r in _WORKSPACE_STRATEGY_REPORTS[workspace_id] if r.get("id") != report_id
+        ]
+
+    if is_connected():
+        db = get_database()
+        if db is not None:
+            await db["strategy_reports"].delete_one({"id": report_id, "workspace_id": workspace_id})
+
+    return {"status": "deleted", "report_id": report_id}
+

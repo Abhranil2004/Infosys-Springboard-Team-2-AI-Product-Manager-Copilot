@@ -10,6 +10,7 @@ import { ThemesPage } from './pages/ThemesPage';
 import { PrioritizationPage } from './pages/PrioritizationPage';
 import { PRDStudioPage } from './pages/PRDStudioPage';
 import { RoadmapPage } from './pages/RoadmapPage';
+import { StrategyReportsPage } from './pages/StrategyReportsPage';
 import { SystemArchitecturePage } from './pages/SystemArchitecturePage';
 import { LoginPage } from './pages/LoginPage';
 import { UserPortalPage } from './pages/UserPortalPage';
@@ -859,6 +860,18 @@ export function App() {
             <RoadmapPage
               features={features}
               setFeatures={setFeatures}
+              onNavigateToPRD={(featureId) => {
+                setActivePRDId(featureId);
+                setCurrentTab('prds');
+              }}
+              onNavigateToStrategy={() => setCurrentTab('strategy')}
+            />
+          )}
+
+          {/* Milestone 4: Executive Summaries & Product Strategy Reports */}
+          {currentTab === 'strategy' && (
+            <StrategyReportsPage
+              onNavigateToRoadmap={() => setCurrentTab('roadmap')}
               onNavigateToPRD={(featureId) => {
                 setActivePRDId(featureId);
                 setCurrentTab('prds');

@@ -283,6 +283,24 @@ ${sourcesData.map(s => `- **${s.label}:** ${s.count} submissions`).join('\n')}
 
           <button
             type="button"
+            onClick={() => onNavigate('strategy')}
+            className="retro-btn-brutalist"
+            style={{
+              padding: '10px 20px',
+              fontSize: '1.1rem',
+              backgroundColor: '#ffcd29',
+              color: '#000000',
+              fontWeight: 800,
+              boxShadow: '3px 3px 0px var(--border-color, #121212)'
+            }}
+            title="Open Executive Strategy Studio & AI Reports"
+          >
+            <BarChart3 size={16} />
+            <span>STRATEGY STUDIO</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportExecutiveReport}
             className="retro-btn-brutalist"
             style={{

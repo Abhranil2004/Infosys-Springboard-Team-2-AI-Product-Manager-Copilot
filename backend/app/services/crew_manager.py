@@ -28,6 +28,8 @@ from ai import (
     synthesize_feature_with_rice_crew,
     generate_prd_crew as generate_prd_with_crew,
     generate_roadmap_crew as generate_roadmap_with_crew,
+    generate_milestone_recommendations_crew,
+    generate_executive_strategy_report_crew,
     ask_copilot_assistant,
     get_ai_status as get_crewai_status,
 )

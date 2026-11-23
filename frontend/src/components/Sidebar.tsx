@@ -8,6 +8,7 @@ import {
   SlidersHorizontal, 
   FileText, 
   Map, 
+  Briefcase,
   Bot, 
   Sparkles, 
   Settings, 
@@ -114,6 +115,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <Map size={18} />
             <span>Roadmap Planner</span>
+          </button>
+
+          <button
+            className={`navy-nav-btn ${currentTab === 'strategy' ? 'active' : ''}`}
+            onClick={() => setCurrentTab('strategy')}
+            title="Executive summaries and comprehensive product strategy reports"
+          >
+            <Briefcase size={18} />
+            <span>Strategy & Executive</span>
           </button>
         </div>
 

@@ -177,4 +177,82 @@ export interface AppNotification {
   feedbackId?: string;
 }
 
+// Milestone 4: Roadmap Planning & Milestone Recommendations
+export interface MilestoneItem {
+  id: string;
+  milestone_id?: string;
+  title: string;
+  target_quarter: string; // e.g., 'Q1 2027'
+  target_date?: string;   // e.g., '2027-03-31'
+  horizon: Horizon;        // 'now' | 'next' | 'later'
+  status: 'planned' | 'in_progress' | 'achieved' | 'at_risk';
+  progress: number;       // 0 to 100
+  strategic_objective: string;
+  recommended_features: string[]; // List of feature titles/IDs
+  deliverables: string[];
+  prerequisites: string[];
+  risk_level: 'Low' | 'Medium' | 'High' | 'Critical';
+  risk_mitigation: string;
+}
+
+// Milestone 4: Executive Summaries & Product Strategy Reports
+export interface OpportunityThemeSummary {
+  theme: string;
+  feedback_count: number;
+  sentiment: string;
+  arr_at_risk_or_upsell: string;
+  recommended_action: string;
+}
+
+export interface StrategyKpiTarget {
+  metric: string;
+  baseline: string;
+  target: string;
+  timeframe: string;
+}
+
+export interface StrategyRiskMitigation {
+  risk: string;
+  severity: 'Critical' | 'High' | 'Medium' | 'Low';
+  mitigation_strategy: string;
+  contingency_owner: string;
+}
+
+export interface ProductStrategyReport {
+  id: string;
+  title: string;
+  workspace_id?: string;
+  timeframe: string;
+  strategic_focus: string;
+  generated_at: string;
+  executive_summary: string;
+  voc_sentiment_analysis: {
+    total_analyzed: number;
+    positive_pct: number;
+    neutral_pct: number;
+    negative_pct: number;
+    nps_proxy: number;
+    top_complaint_driver: string;
+    top_satisfaction_driver: string;
+  };
+  opportunity_themes: OpportunityThemeSummary[];
+  rice_priorities: Array<{
+    rank: number;
+    feature_name: string;
+    rice_score: number;
+    rationale: string;
+    target_milestone: string;
+  }>;
+  milestone_schedule: Array<{
+    milestone_id: string;
+    title: string;
+    quarter: string;
+    primary_deliverables: string[];
+    risk_level: string;
+  }>;
+  risks_and_tradeoffs: StrategyRiskMitigation[];
+  kpi_targets: StrategyKpiTarget[];
+  markdown_content: string;
+}
+
 

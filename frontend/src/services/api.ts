@@ -1,4 +1,4 @@
-import { FeedbackItem, ThemeItem, FeatureItem, PRDDocument } from '../types';
+import { FeedbackItem, ThemeItem, FeatureItem, PRDDocument, MilestoneItem, ProductStrategyReport } from '../types';
 
 const API_BASE_URL = 'http://localhost:8000/api/v1';
 
@@ -521,6 +521,159 @@ class ApiService {
       throw new Error(err.detail || `Multi-Agent Pipeline failed: ${res.statusText}`);
     }
     return await res.json();
+  }
+
+  // ============================================================================
+  // Milestone 4: Roadmap Planning & Milestone Recommendations
+  // ============================================================================
+  getMilestones(): MilestoneItem[] {
+    const cached = localStorage.getItem('copilot_clean_milestones_v1');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+    }
+    return [];
+  }
+
+  saveMilestonesLocally(milestones: MilestoneItem[]): void {
+    localStorage.setItem('copilot_clean_milestones_v1', JSON.stringify(milestones));
+  }
+
+  async generateMilestones(params?: {
+    workspace_id?: string;
+    timeframe?: string;
+    features?: any[];
+    provider?: string;
+  }): Promise<{
+    milestones: MilestoneItem[];
+    roadmap_velocity?: string;
+    strategic_theme?: string;
+    total_milestones?: number;
+    recommended_initiatives_count?: number;
+  }> {
+    const res = await fetch(`${API_BASE_URL}/ai/roadmap/milestones`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params || {}),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Milestone recommendation generation failed: ${res.statusText}`);
+    }
+    return await res.json();
+  }
+
+  async fetchMilestones(workspaceId: string = 'default_ws'): Promise<MilestoneItem[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/roadmap/milestones?workspace_id=${encodeURIComponent(workspaceId)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          this.saveMilestonesLocally(data);
+          return data;
+        }
+      }
+    } catch {}
+    return this.getMilestones();
+  }
+
+  async saveMilestones(milestones: MilestoneItem[], workspaceId: string = 'default_ws'): Promise<boolean> {
+    this.saveMilestonesLocally(milestones);
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/roadmap/milestones/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_id: workspaceId, milestones }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // Milestone 4: Executive Summaries & Product Strategy Reports
+  // ============================================================================
+  getStrategyReports(): ProductStrategyReport[] {
+    const cached = localStorage.getItem('copilot_clean_strategy_reports_v1');
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+    }
+    return [];
+  }
+
+  saveStrategyReportsLocally(reports: ProductStrategyReport[]): void {
+    localStorage.setItem('copilot_clean_strategy_reports_v1', JSON.stringify(reports));
+  }
+
+  async generateStrategyReport(params?: {
+    workspace_id?: string;
+    timeframe?: string;
+    strategic_focus?: string;
+    provider?: string;
+  }): Promise<ProductStrategyReport> {
+    const res = await fetch(`${API_BASE_URL}/ai/strategy/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params || {}),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Executive Strategy Report generation failed: ${res.statusText}`);
+    }
+    const report: ProductStrategyReport = await res.json();
+    const existing = this.getStrategyReports();
+    const updated = [report, ...existing.filter((r) => r.id !== report.id)];
+    this.saveStrategyReportsLocally(updated);
+    return report;
+  }
+
+  async fetchStrategyReports(workspaceId: string = 'default_ws'): Promise<ProductStrategyReport[]> {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/strategy/reports?workspace_id=${encodeURIComponent(workspaceId)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          this.saveStrategyReportsLocally(data);
+          return data;
+        }
+      }
+    } catch {}
+    return this.getStrategyReports();
+  }
+
+  async saveStrategyReport(report: ProductStrategyReport, workspaceId: string = 'default_ws'): Promise<boolean> {
+    const existing = this.getStrategyReports();
+    const updated = [report, ...existing.filter((r) => r.id !== report.id)];
+    this.saveStrategyReportsLocally(updated);
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/strategy/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspace_id: workspaceId, report }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async deleteStrategyReport(reportId: string, workspaceId: string = 'default_ws'): Promise<boolean> {
+    const existing = this.getStrategyReports();
+    this.saveStrategyReportsLocally(existing.filter((r) => r.id !== reportId));
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/strategy/${encodeURIComponent(reportId)}?workspace_id=${encodeURIComponent(workspaceId)}`, {
+        method: 'DELETE',
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 }
 
