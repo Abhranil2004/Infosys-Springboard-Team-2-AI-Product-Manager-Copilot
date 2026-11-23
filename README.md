@@ -80,9 +80,34 @@ Convert top-priority clusters into comprehensive PRDs, Gherkin BDD user stories,
 ---
 
 ### 7. Grounded Conversational AI Product Copilot
-A slide-out assistant that answers product queries strictly grounded in authorized customer feedback tickets with exact ID citations (`[FB-3184]`).
+A slide-out assistant that answers product queries strictly grounded in authorized customer feedback tickets with exact ID citations (`[FB-3184]`). Accessible anywhere from the dashboard card, top header, sidebar, or bottom-right floating badge.
 
 ![AI Product Copilot Drawer](screenshorts/12.png)
+
+---
+
+### 8. Milestone 4: Strategic Roadmap Planning & Milestone Recommendations
+Sequences backlog initiatives into phased quarterly targets with intelligent dependency tracking and risk mitigation.
+
+* **Multi-View Cockpit**:
+  1. **Horizons Board**: Now (Current Sprint), Next (Q2), and Later (H2) Kanban board.
+  2. **Milestones & Timeline (M1–M4)**: Interactive quarterly targets with progress velocity sliders, status dropdowns (`Planned`, `In Progress`, `Achieved`, `At Risk`), deliverable checklists, and risk tags.
+  3. **Dependency Matrix**: Visual matrix tracing cross-milestone architectural prerequisites.
+* **`[ ⚡ AI RECOMMEND MILESTONES ]`**: Autonomous CrewAI Roadmap Planner Agent evaluates features and schedules M1–M4 targets with 1-click apply and JSON export.
+
+---
+
+### 9. Milestone 4: Executive Summaries & Product Strategy Studio
+Board-ready product strategy dossier generator powered by collaborative CrewAI multi-agent synthesis.
+
+* **Executive Strategic Thesis**: High-level problem statement, market positioning, and core strategic objectives.
+* **Voice of Customer (VoC) Sentiment Health**: Positive/Neutral/Negative ratios, NPS proxy score, and primary churn vs. advocacy drivers.
+* **Strategic Opportunity Themes**: Thematic customer pain clusters mapped to customer mentions, ARR at risk / upsell potential, and recommended plays.
+* **RICE-Ranked Roadmap Priorities**: Priority ranking with Reach, Impact, Confidence, Effort, and strategic rationale.
+* **Phased Milestone Schedule (M1–M4)**: Release timeline with quarterly deliverables.
+* **Strategic Risks & Contingency Playbook**: Severity breakdown, mitigation strategies, and assigned contingency owners.
+* **Executive Board KPI Targets**: Measurable metrics, baseline figures, target goals, and target quarters.
+* **Multi-Format Export**: 1-click `COPY .MD`, `DOWNLOAD .MD`, `EXPORT JSON`, and `PRINT` view.
 
 ---
 
@@ -117,7 +142,7 @@ Infosys-Springboard-Team-2-AI-Product-Manager-Copilot-general/
 ├── frontend/                        # Modern React 18 + TypeScript + Vite UI
 │   ├── src/
 │   │   ├── components/              # Sidebar, Header, CopilotDrawer, SettingsModal
-│   │   ├── pages/                   # 10 Module Pages (Dashboard, PRD Studio, etc.)
+│   │   ├── pages/                   # 11 Module Pages (Dashboard, PRD Studio, StrategyReportsPage, etc.)
 │   │   ├── services/api.ts          # Unified REST API Client
 │   │   ├── types/index.ts           # Domain models and TypeScript interfaces
 │   │   └── App.tsx                  # Root state coordinator and router
@@ -164,9 +189,24 @@ flowchart LR
 | **Module 5: Semantic Theme Clustering** | TF-IDF and NLP clustering into recurring problem areas with ARR risk estimation | Product Manager |
 | **Module 6: Explainable RICE Prioritization** | Interactive sliders, 2×2 Value vs Effort scatter matrix, scenario planning | Product Manager |
 | **Module 7: PRD Studio & Gherkin BDD** | 11-section PRDs, agile user stories, Given-When-Then criteria, Markdown / JSON export | Product Manager / Dev |
-| **Module 8: Strategic Roadmap Horizons** | Now (Current Sprint) / Next (Q2 2026) / Later (H2 2026) horizon planning | Product Manager / Exec |
+| **Module 8: Strategic Roadmap & Milestone Planning (Milestone 4)** | Horizons (Now/Next/Later), M1–M4 quarterly timeline, dependency matrix, and AI recommendations | Product Manager / Exec |
 | **Module 9: Conversational AI Copilot** | Slide-out assistant grounded in workspace feedback citing exact ticket IDs | All Users |
 | **Module 10: Executive Insights Dashboard** | Real-time agent status, category gravity, channel breakdown, and exportable reports | Product Manager / Exec |
+| **Module 11: Executive Strategy Studio & Dossiers (Milestone 4)** | VoC sentiment health, opportunity themes with ARR risk, RICE rankings, risk playbook, and board KPIs | Product Manager / Leadership |
+
+---
+
+## 📡 Milestone 4 Strategic Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/ai/roadmap/milestones` | Generate M1–M4 quarterly milestone recommendations via CrewAI Roadmap Planner |
+| `GET` | `/api/v1/ai/roadmap/milestones` | Fetch stored roadmap milestones for workspace (MongoDB / in-memory) |
+| `POST` | `/api/v1/ai/roadmap/milestones/save` | Upsert roadmap milestones and deliverables to MongoDB Atlas |
+| `POST` | `/api/v1/ai/strategy/generate` | Synthesize full Executive Strategy Report with VoC, opportunity themes, and board KPIs |
+| `GET` | `/api/v1/ai/strategy/reports` | List saved executive strategy dossiers for workspace |
+| `POST` | `/api/v1/ai/strategy/save` | Save or modify an executive strategy dossier |
+| `DELETE` | `/api/v1/ai/strategy/{report_id}` | Remove a strategy report by ID |
 
 ---
 
