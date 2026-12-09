@@ -11,6 +11,19 @@
 An autonomous, multi-agent AI product management copilot designed to bridge the gap between customer feedback and engineering execution. The platform ingests multi-channel customer reviews, classifies sentiment, clusters recurring themes, mathematically prioritizes backlogs with explainable RICE scoring, generates 11-section PRDs with Gherkin BDD user stories, schedules strategic roadmap horizons, and provides a conversational copilot grounded in workspace data.
 
 ------
+## Key Features
+
+- 🤖 **Multi-Agent AI System:** Four specialized CrewAI agents for automated product management.
+- 📊 **Sentiment Analysis:** Classifies customer feedback into positive, negative, and neutral categories.
+- 🧠 **AI Theme Clustering:** Identifies recurring customer problems using NLP and TF-IDF.
+- 🎯 **RICE Prioritization:** Ranks feature requests using Reach, Impact, Confidence, and Effort.
+- 📝 **Automated PRD Generation:** Generates structured 11-section Product Requirement Documents.
+- 👨‍💻 **BDD User Stories:** Creates INVEST-based user stories with Gherkin acceptance criteria.
+- 🗺️ **Strategic Roadmap Planning:** Organizes initiatives into Now, Next, and Later horizons.
+- 💬 **AI Product Copilot:** Answers product-related questions using verified customer feedback.
+- 📈 **Executive Strategy Reports:** Generates business insights, risk assessments, and KPI targets.
+- 🔐 **Secure Authentication:** Provides role-based access control and email OTP verification.
+
 
 ## 📸 Visual Product Walkthrough & Screenshots
 
