@@ -307,9 +307,6 @@ npm run dev
 
 ---
 
-hello
-bhai
-
 
 ## 👥 Infosys Springboard Team 2
 * **Project**: AI Product Manager Copilot
