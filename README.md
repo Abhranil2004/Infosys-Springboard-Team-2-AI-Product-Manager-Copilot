@@ -10,7 +10,7 @@
 
 An autonomous, multi-agent AI product management copilot designed to bridge the gap between customer feedback and engineering execution. The platform ingests multi-channel customer reviews, classifies sentiment, clusters recurring themes, mathematically prioritizes backlogs with explainable RICE scoring, generates 11-section PRDs with Gherkin BDD user stories, schedules strategic roadmap horizons, and provides a conversational copilot grounded in workspace data.
 
----
+------
 
 ## 📸 Visual Product Walkthrough & Screenshots
 
